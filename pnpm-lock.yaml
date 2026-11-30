@@ -399,8 +399,8 @@ importers:
         specifier: 6.0.2
         version: 6.0.2
       dockview-react:
-        specifier: ^8.9.1
-        version: 8.9.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^8.10.0
+        version: 8.10.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       idb:
         specifier: ^8.0.4
         version: 8.0.4
@@ -696,8 +696,8 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1
       dockview-react:
-        specifier: ^8.9.1
-        version: 8.9.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^8.10.0
+        version: 8.10.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       lucide-react:
         specifier: ^1.78.0
         version: 1.78.0(@types/react@19.3.0)(react@19.3.1)
@@ -3521,6 +3521,9 @@ packages:
   '@types/estree@1.0.10':
     resolution: {integrity: sha512-lTyOMnOcmRBzdCv6/4zUZCrEhV0xrqQiUZBZtVcbmLHBXKLnN8q89v/wKRF/Q0HbwVsqbIG3o5HDoFl9sduM+g==}
 
+  '@types/estree@1.0.11':
+    resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
+
   '@types/hast@3.0.5':
     resolution: {integrity: sha512-rp/ezSWaD1m44dPKICGhiskI13nVr7qTloFwDa/IYkhhf5nzwP+zIQcIJh3WIFSBOy/H1PzB40jPjMDksN4F+g==}
 
@@ -4515,17 +4518,17 @@ packages:
     resolution: {integrity: sha512-DPi0FmjiSU5EvQV0++GFDOJ9ASQUVFh5kD+OzOnYdi7n3Wpm9hWWGfB/O2blfHcMVTL5WkQXSnRiK9makhrcnw==}
     engines: {node: '>=0.3.1'}
 
-  dockview-core@8.9.1:
-    resolution: {integrity: sha512-OzqB63P65qeSquFoyYjQi5yT85ERcmceaJ0+YdQL68IZJmBd5kAfe4UD9bl3xILuXJ1tlXIoExdZ+vLpv30u1g==}
+  dockview-core@8.10.0:
+    resolution: {integrity: sha512-11MpSwPbeCDkdHoq5dwG9cdy9Hr0chQ0idsJlUw5CuN0npOUk1MI0Mlt0dRMYHjgE34lmDUbEtRJGimscnveZA==}
 
-  dockview-react@8.9.1:
-    resolution: {integrity: sha512-xH63jytJwoLPNhK1XohVAQ3RnoWu+wh8U5ISlHQpxQ/jWxS94HuPMDB2JZbszfJ2ziBRafG1XHzrDlyvhIOdCw==}
+  dockview-react@8.10.0:
+    resolution: {integrity: sha512-AC8WadoHa+j8nVQlp/hKu0+9j/V0PW9cWYV3b6//QhufFgSIfXjzsKc7bIHLVdEduGhuRek7adb8jRumGlOXPg==}
     peerDependencies:
       react: 19.3.1
       react-dom: 19.3.1
 
-  dockview@8.9.1:
-    resolution: {integrity: sha512-y35BxYANBtHJ4q7AIkd2c1Oh2pPx3dsaMhm6s4YvMXyIWlklxHRZupXtN6bS8QuJ/hmy/5ih/Ow2oARbEx4Yog==}
+  dockview@8.10.0:
+    resolution: {integrity: sha512-V0uy9ynvIIgLJHqcQ1RXS1NH8CDiYEtg7fT+UT3wD8732b1GDzUdxsKUXFdZEz6H/mE0G+IOKY5JUxgCUjAADQ==}
 
   dom-accessibility-api@0.5.16:
     resolution: {integrity: sha512-X7BJ2yElsnOJ30pZF4uIIDfBEVgF4XEBxL9Bxhy6dnrm5hkzqmsWHGTiHqRiITNhMyFLyAiWndIJP7Z1NTteDg==}
@@ -9215,6 +9218,8 @@ snapshots:
 
   '@types/estree@1.0.10': {}
 
+  '@types/estree@1.0.11': {}
+
   '@types/hast@3.0.5':
     dependencies:
       '@types/unist': 3.0.3
@@ -10143,17 +10148,17 @@ snapshots:
 
   diff@8.0.4: {}
 
-  dockview-core@8.9.1: {}
+  dockview-core@8.10.0: {}
 
-  dockview-react@8.9.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  dockview-react@8.10.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
-      dockview: 8.9.1
+      dockview: 8.10.0
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  dockview@8.9.1:
+  dockview@8.10.0:
     dependencies:
-      dockview-core: 8.9.1
+      dockview-core: 8.10.0
 
   dom-accessibility-api@0.5.16: {}
 
@@ -10412,7 +10417,7 @@ snapshots:
       '@humanfs/node': 0.16.8
       '@humanwhocodes/module-importer': 1.0.1
       '@humanwhocodes/retry': 0.4.3
-      '@types/estree': 1.0.10
+      '@types/estree': 1.0.11
       ajv: 6.15.0
       cross-spawn: 7.0.6
       debug: 4.4.3
