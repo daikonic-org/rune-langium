@@ -32,7 +32,7 @@
     "drizzle-kit": "0.31.11",
     "esbuild": "0.28.2",
     "miniflare": "5.20261110.2-beta",
-    "vitest": "^5.1.1",
+    "vitest": "^5.1.2",
     "wrangler": "^4.166.0"
   },
   "engines": {
