@@ -1385,45 +1385,43 @@ function Composer({
       onEditingChange={(editing) => setTypingRows(editing ? displayedRows : undefined)}
       onHighlightRange={(range) => runeView.current?.dispatch({ effects: setExpressionHighlight.of(range) })}
       highlightedRange={codeHover}
-      after={!canvasVisible && presented?.supported && (activeSlot || variablesOpen) ? variableTray : undefined}
     />
   );
   const sourceView = editor ? (
-    <div className="function-composer__source studio-scroll">
-      <ExpressionWorkspace
-        key={identity}
-        {...editor}
-        inlineRune={{
-          content: expressionRows || (
-            <p role="status" className="text-caption">
-              Waiting for the current Rune source…
-            </p>
-          ),
-          hidden: sourceTextVisible,
-          onHiddenChange: (hidden) => {
-            setSourceTextVisible(hidden);
-            if (hidden) setActiveSlot(undefined);
-          }
-        }}
-        onRuneView={(view) => {
-          runeView.current = view;
-        }}
-        onRuneHover={(offset) => setCodeHover(offset === undefined ? undefined : { from: offset, to: offset })}
-        onRuneSelect={(selection, view) => {
-          if (
-            !sourceTextVisible ||
-            !view.hasFocus ||
-            !displayedRows ||
-            view.state.doc.toString() !== displayedRows.binding.source
-          )
-            return;
-          const row = displayedRows.rows.find(
-            ({ statement }) => selection.from >= statement.from && selection.to <= statement.to
-          );
-          if (row) inspectRow(row);
-        }}
-      />
-    </div>
+    <ExpressionWorkspace
+      key={identity}
+      {...editor}
+      inlineRune={{
+        content: expressionRows || (
+          <p role="status" className="text-caption">
+            Waiting for the current Rune source…
+          </p>
+        ),
+        footer: !canvasVisible && presented?.supported && (activeSlot || variablesOpen) ? variableTray : undefined,
+        hidden: sourceTextVisible,
+        onHiddenChange: (hidden) => {
+          setSourceTextVisible(hidden);
+          if (hidden) setActiveSlot(undefined);
+        }
+      }}
+      onRuneView={(view) => {
+        runeView.current = view;
+      }}
+      onRuneHover={(offset) => setCodeHover(offset === undefined ? undefined : { from: offset, to: offset })}
+      onRuneSelect={(selection, view) => {
+        if (
+          !sourceTextVisible ||
+          !view.hasFocus ||
+          !displayedRows ||
+          view.state.doc.toString() !== displayedRows.binding.source
+        )
+          return;
+        const row = displayedRows.rows.find(
+          ({ statement }) => selection.from >= statement.from && selection.to <= statement.to
+        );
+        if (row) inspectRow(row);
+      }}
+    />
   ) : null;
 
   return (
@@ -1536,7 +1534,7 @@ function Composer({
               watchLocationLayout(api);
             }}
             palette={
-              <aside className="function-composer__side function-composer__palette" aria-label="Composition palette">
+              <aside className="function-composer__side" aria-label="Composition palette">
                 <div className="function-composer__panel-body studio-scroll">
                   <SearchInput
                     ref={paletteSearch}
@@ -1787,7 +1785,7 @@ function Composer({
                       content: (
                         <section className="function-composer__source-pane" aria-label="Composition source">
                           {canvasVisible && <WorkbenchPaneHeading label="Source" />}
-                          <div className="min-h-0 flex-1 overflow-auto" ref={attachSource} />
+                          <div className="function-composer__source" ref={attachSource} />
                         </section>
                       )
                     }

@@ -185,7 +185,6 @@ export const FunctionPalette = withInstrumentation(
           <div className="function-composer__catalog">
             <StudioNamespaceExplorer
               compact
-              fitContent
               nodeRepository={standardFunctions}
               expandedNamespaces={EMPTY}
               hiddenNodeIds={EMPTY}

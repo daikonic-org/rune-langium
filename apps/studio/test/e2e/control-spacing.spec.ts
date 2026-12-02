@@ -1,12 +1,24 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Pradeep Mouli
-import { expect } from '@playwright/test';
+import { createHash } from 'node:crypto';
+import { expect, type Response } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import fontManifest from '../../../../packages/design-system/src/fonts/manifest.json' with { type: 'json' };
 import { test } from '../helpers/studio-test.js';
 import { dismissLocalTransportNotices } from '../helpers/expression-workspace.js';
 import { waitForEntranceAnimations } from '../prod-ux/readiness.js';
 
 test('loads Transit Code Book Narrow for Source and inline editing', async ({ page }) => {
+  const codeFonts = fontManifest.fonts.filter((font) => font.family === 'Daikonic Transit Code');
+  const loadedAssets = new Map<string, Response>();
+  page.on('response', (response) => {
+    if (response.request().resourceType() !== 'font') return;
+    const asset = new URL(response.url()).pathname.split('/').at(-1);
+    for (const { file } of codeFonts) {
+      const stem = file.replace(/\.woff2$/, '');
+      if (asset === file || asset?.startsWith(`${stem}-`)) loadedAssets.set(file, response);
+    }
+  });
   await page.goto('./');
   await page.locator('input[type="file"][accept=".rosetta"]').setInputFiles({
     name: 'type-width.rosetta',
@@ -42,7 +54,7 @@ test('loads Transit Code Book Narrow for Source and inline editing', async ({ pa
         sample.textContent = value;
         return sample.getBoundingClientRect().width;
       };
-      const result = { cells: width('mmmmmmmmmm'), arrow: width('>='), single: width('m') };
+      const result = { cells: width('mmmmmmmmmm'), comparison: width('>='), single: width('m') };
       sample.remove();
       return result;
     };
@@ -59,9 +71,21 @@ test('loads Transit Code Book Narrow for Source and inline editing', async ({ pa
     };
   });
   expect(metrics.loaded).toBe(true);
-  expect(metrics.upright.cells / 10).toBeCloseTo(564, 1);
-  expect(metrics.italic.cells / 10).toBeCloseTo(564, 1);
-  expect(metrics.upright.arrow).toBeCloseTo(metrics.upright.single, 1);
+  // Transit 1.2.0 narrows outlines at 94% while retaining a 600-unit code cell.
+  expect(metrics.upright.cells / 10).toBeCloseTo(600, 1);
+  expect(metrics.italic.cells / 10).toBeCloseTo(600, 1);
+  expect(loadedAssets.size).toBe(2);
+  for (const { file, sha256 } of codeFonts) {
+    const response = loadedAssets.get(file)!;
+    expect(response.ok(), file).toBe(true);
+    expect(
+      createHash('sha256')
+        .update(await response.body())
+        .digest('hex'),
+      file
+    ).toBe(sha256);
+  }
+  expect(metrics.upright.comparison).toBeCloseTo(metrics.upright.single, 1);
   expect(metrics.mono).toContain('JetBrains Mono');
   expect(metrics.title).toContain('Daikonic Transit Sans');
   expect(metrics.body).toContain('Daikonic Transit System');

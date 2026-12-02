@@ -168,15 +168,13 @@ export const RosettaSynonymBodySchema = z
     values: z.array(RosettaSynonymValueBaseSchema)
   })
   .superRefine((val, ctx) => {
-    if (
-      !(
-        val['hints']?.length ||
-        val['merge'] !== undefined ||
-        val['mappingLogic'] !== undefined ||
-        val['metaValues']?.length ||
-        val['values']?.length
-      )
-    ) {
+    if (!(
+      val['hints']?.length ||
+      val['merge'] !== undefined ||
+      val['mappingLogic'] !== undefined ||
+      val['metaValues']?.length ||
+      val['values']?.length
+    )) {
       ctx.addIssue({
         code: 'custom',
         message: 'At least one of hints, merge, mappingLogic, metaValues, values must be present'

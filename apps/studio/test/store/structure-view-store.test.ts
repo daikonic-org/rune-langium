@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Pradeep Mouli
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
 import { useStructureViewStore } from '../../src/store/structure-view-store.js';
 import type { StructureExpansionKey } from '@rune-langium/visual-editor';
@@ -72,9 +72,8 @@ describe('useStructureViewStore dragSource', () => {
 describe('useStructureViewStore workspace persistence', () => {
   beforeEach(async () => {
     const { _resetForTests } = await import('../../src/workspace/persistence.js');
-    await _resetForTests();
-    useStructureViewStore.getState().resetExpansion();
     await useStructureViewStore.getState().setWorkspaceId(undefined);
+    await _resetForTests();
   });
 
   it('hydrates from saved structureView state when workspaceId is set', async () => {
@@ -129,7 +128,7 @@ describe('useStructureViewStore workspace persistence', () => {
   });
 
   it('per-request token keeps an older completion from consuming a newer hydration queue', async () => {
-    const { saveWorkspace } = await import('../../src/workspace/persistence.js');
+    const { saveWorkspace, loadStructureViewState } = await import('../../src/workspace/persistence.js');
     const baseWs = {
       kind: 'browser-only' as const,
       createdAt: '2026-05-14T00:00:00Z',
@@ -164,6 +163,7 @@ describe('useStructureViewStore workspace persistence', () => {
     expect(s.workspaceId).toBe('gen-a');
     // The user's click must survive the rapid switch.
     expect(s.isExpanded({ namespaceUri: 'user', typeId: 'X', attrName: 'k' })).toBe(true);
+    await vi.waitFor(async () => expect(await loadStructureViewState('gen-a')).toEqual({ 'user::X::k': true }));
   });
 
   it('preserves user edits made during pending hydration (merge replay)', async () => {
@@ -197,13 +197,18 @@ describe('useStructureViewStore workspace persistence', () => {
     expect(state.isExpanded({ namespaceUri: 'ns', typeId: 'T', attrName: 'K3' })).toBe(true);
 
     // And the user's edit was persisted alongside the loaded expansions.
-    await new Promise((r) => setTimeout(r, 50));
-    const saved = await loadStructureViewState('ws-merge');
-    expect(saved).toEqual({ 'ns::T::K1': true, 'ns::T::K2': true, 'ns::T::K3': true });
+    await vi.waitFor(async () =>
+      expect(await loadStructureViewState('ws-merge')).toEqual({
+        'ns::T::K1': true,
+        'ns::T::K2': true,
+        'ns::T::K3': true
+      })
+    );
   });
 
   it('user collapse during hydration overrides the loaded expansion (absolute set semantics)', async () => {
-    const { saveWorkspace, saveStructureViewState } = await import('../../src/workspace/persistence.js');
+    const { saveWorkspace, saveStructureViewState, loadStructureViewState } =
+      await import('../../src/workspace/persistence.js');
     await saveWorkspace({
       id: 'ws-ovr',
       name: 'ws-ovr',
@@ -232,6 +237,7 @@ describe('useStructureViewStore workspace persistence', () => {
     // first click as "toggle from saved true → collapse" and end with K1
     // expanded again (wrong).
     expect(useStructureViewStore.getState().isExpanded(K1)).toBe(false);
+    await vi.waitFor(async () => expect(await loadStructureViewState('ws-ovr')).toEqual({}));
   });
 
   it('serializes persistence writes so the final saved state matches the final in-memory state', async () => {
@@ -259,15 +265,8 @@ describe('useStructureViewStore workspace persistence', () => {
     useStructureViewStore.getState().toggleExpansion(K2);
     useStructureViewStore.getState().toggleExpansion(K1);
 
-    // Drain the persistence chain. Each toggle enqueues a save behind the
-    // previous one, so awaiting the chain is the public signal that all
-    // pending writes have landed.
-    await new Promise((r) => setTimeout(r, 50));
-
-    // Delete-on-collapse: the persisted state records only expanded rows.
-    // K1 was collapsed (deleted), K2 is expanded.
-    const saved = await loadStructureViewState('ws-c');
-    expect(saved).toEqual({ 'ns::T::b': true });
+    // The last queued write removes a and keeps b expanded.
+    await vi.waitFor(async () => expect(await loadStructureViewState('ws-c')).toEqual({ 'ns::T::b': true }));
   });
 
   it('persists toggles back to the workspace record', async () => {
@@ -288,10 +287,8 @@ describe('useStructureViewStore workspace persistence', () => {
     await useStructureViewStore.getState().setWorkspaceId('ws-2');
     useStructureViewStore.getState().toggleExpansion(KEY);
 
-    // The persistence call is fire-and-forget; settle the microtask queue.
-    await new Promise((r) => setTimeout(r, 0));
-
-    const saved = await loadStructureViewState('ws-2');
-    expect(saved['cdm.trade::Trade::economics']).toBe(true);
+    await vi.waitFor(async () =>
+      expect(await loadStructureViewState('ws-2')).toEqual({ 'cdm.trade::Trade::economics': true })
+    );
   });
 });

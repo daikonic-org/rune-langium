@@ -2488,6 +2488,45 @@ html[data-theme="light"] .preview-panel__editor {
   max-height: var(--expression-editor-max-height, min(50dvh, 24rem));
 }
 
+/* Compose fills its docked pane. Embedded expression editors retain content sizing. */
+.expression-workspace--bounded,
+.expression-workspace__inline,
+.expression-workspace--bounded .generated-expression-view,
+.expression-workspace__rune {
+  min-height: 0;
+  flex: 1;
+}
+
+.expression-workspace--bounded {
+  --expression-editor-max-height: none;
+
+  overflow: auto;
+}
+
+.expression-workspace__inline {
+  display: flex;
+  flex-direction: column;
+}
+
+.expression-workspace__rows {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+
+.expression-workspace--bounded :is(.expression-workspace__rune, .generated-expression-view) .expression-code-editor {
+  min-height: 0;
+  flex: 1;
+}
+
+.expression-workspace--bounded :is(.expression-workspace__rune, .generated-expression-view) :is(.studio-source-editor, .cm-editor) {
+  height: 100%;
+}
+
+.expression-workspace--bounded :is(.expression-workspace__rune, .generated-expression-view) .cm-scroller {
+  min-height: 0;
+}
+
 .preview-panel__body :is(label, legend, input, select, textarea, button) {
   font-size: var(--text-xs);
 }

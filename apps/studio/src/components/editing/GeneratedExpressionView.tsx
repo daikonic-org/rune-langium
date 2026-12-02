@@ -73,7 +73,7 @@ export const GeneratedExpressionView = withInstrumentation(
       }
     };
     return (
-      <div data-testid="generated-expression" className="flex shrink-0 flex-col">
+      <div data-testid="generated-expression" className="generated-expression-view flex shrink-0 flex-col">
         {projection.implementation && (
           <div role="status" className="border-b px-2 py-1 text-xs text-muted-foreground">
             <span>{projection.implementation.label}</span>
