@@ -32,6 +32,7 @@ test('loads Transit Code Book Narrow for Source and inline editing', async ({ pa
     // Measure at one CSS pixel per font unit so layout rounding stays below the advance change.
     const uprightFont = '350 1043px ' + family;
     const italicFont = 'italic ' + uprightFont;
+    const canvas = document.createElement('canvas').getContext('2d')!;
     const metrics = (font: string) => {
       const sample = document.createElement('span');
       sample.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;letter-spacing:normal;';
@@ -42,12 +43,19 @@ test('loads Transit Code Book Narrow for Source and inline editing', async ({ pa
         sample.textContent = value;
         return sample.getBoundingClientRect().width;
       };
-      const result = { cells: width('mmmmmmmmmm'), arrow: width('>='), single: width('m') };
+      canvas.font = font;
+      const ink = canvas.measureText('W');
+      const result = {
+        cells: width('mmmmmmmmmm'),
+        inkWidth: ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight,
+        comparison: width('>='),
+        single: width('m')
+      };
       sample.remove();
       return result;
     };
-    const upright = await document.fonts.load(uprightFont, 'm >=');
-    const italic = await document.fonts.load(italicFont, 'm >=');
+    const upright = await document.fonts.load(uprightFont, 'mW >=');
+    const italic = await document.fonts.load(italicFont, 'mW >=');
     const tokens = getComputedStyle(document.documentElement);
     return {
       upright: metrics(uprightFont),
@@ -59,9 +67,13 @@ test('loads Transit Code Book Narrow for Source and inline editing', async ({ pa
     };
   });
   expect(metrics.loaded).toBe(true);
-  expect(metrics.upright.cells / 10).toBeCloseTo(564, 1);
-  expect(metrics.italic.cells / 10).toBeCloseTo(564, 1);
-  expect(metrics.upright.arrow).toBeCloseTo(metrics.upright.single, 1);
+  // Transit 1.2.0 narrows outlines at 94% while retaining a 600-unit code cell.
+  for (const { cells, inkWidth } of [metrics.upright, metrics.italic]) {
+    expect(cells / 10).toBeCloseTo(600, 1);
+    // Book Narrow's W outline measures 512 units.
+    expect(Math.abs(inkWidth - 512)).toBeLessThan(4);
+  }
+  expect(metrics.upright.comparison).toBeCloseTo(metrics.upright.single, 1);
   expect(metrics.mono).toContain('JetBrains Mono');
   expect(metrics.title).toContain('Daikonic Transit Sans');
   expect(metrics.body).toContain('Daikonic Transit System');

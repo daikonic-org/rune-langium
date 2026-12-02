@@ -10,8 +10,9 @@ Upright and italic WOFF2 faces sourced from the
 | Code | 1.2.0 | CodeMirror and inline expressions, Book 350 at 94% width |
 
 The Code faces come from the release's WOFF2 archive with `wdth` pinned to
-94 using FontTools 4.68.0. They retain variable weights from 350 to 500 and
-the upstream contextual alternates and ligatures.
+94 using FontTools 4.68.0. The narrower outlines share the standard 600-unit
+code grid. The faces retain variable weights from 350 to 500 and the upstream
+contextual alternates and ligatures.
 
 See [manifest.json](manifest.json) for exact file checksums and variable-axis
 ranges. JetBrains Mono remains the general monospace token. Faces use
