@@ -3,10 +3,10 @@
     {
       "family": "Daikonic Transit Sans",
       "style": "normal",
-      "version": "1.1.1",
-      "release": "https://github.com/daikonic-org/transit-typeface/releases/tag/Transit-1.1.1",
+      "version": "1.2.0",
+      "release": "https://github.com/daikonic-org/transit-typeface/releases/tag/Transit-1.2.0",
       "file": "DaikonicTransitSans-VF.woff2",
-      "sha256": "9c1dca7060af259fc0550defb3dc9767d5abf933ae7eb923aa59ad0c1e40d2a7",
+      "sha256": "2320c985c2546a57b58db422d3491bb6f917e70cbdbe632de0a297352a6c9c0b",
       "axes": {
         "wght": {
           "min": 300.0,
@@ -18,10 +18,10 @@
     {
       "family": "Daikonic Transit Sans",
       "style": "italic",
-      "version": "1.1.1",
-      "release": "https://github.com/daikonic-org/transit-typeface/releases/tag/Transit-1.1.1",
+      "version": "1.2.0",
+      "release": "https://github.com/daikonic-org/transit-typeface/releases/tag/Transit-1.2.0",
       "file": "DaikonicTransitSans-Italic-VF.woff2",
-      "sha256": "563b46f18245e3b45fd2b8926aecdefcf98d7b874b37a250fb9a1cd82f37a68d",
+      "sha256": "34d6047c5650e1e219563d22d2e12a3649ec72dcd0bce7384ad69d7458b8f226",
       "axes": {
         "wght": {
           "min": 300.0,
@@ -33,10 +33,10 @@
     {
       "family": "Daikonic Transit System",
       "style": "normal",
-      "version": "1.1.1",
-      "release": "https://github.com/daikonic-org/transit-typeface/releases/tag/Transit-1.1.1",
+      "version": "1.2.0",
+      "release": "https://github.com/daikonic-org/transit-typeface/releases/tag/Transit-1.2.0",
       "file": "DaikonicTransitSystem-VF.woff2",
-      "sha256": "14ba8cba8c90f9d3824dda447e850589a5949103314b5d457cb1cf3915149876",
+      "sha256": "c1860a41b9a274d8d5ff9d7b9caf4047445a2d3a57da30ad77dd3545b33f1205",
       "axes": {
         "wght": {
           "min": 300.0,
@@ -58,10 +58,10 @@
     {
       "family": "Daikonic Transit System",
       "style": "italic",
-      "version": "1.1.1",
-      "release": "https://github.com/daikonic-org/transit-typeface/releases/tag/Transit-1.1.1",
+      "version": "1.2.0",
+      "release": "https://github.com/daikonic-org/transit-typeface/releases/tag/Transit-1.2.0",
       "file": "DaikonicTransitSystem-Italic-VF.woff2",
-      "sha256": "cbb2134530066e184756e2dc689a826dddd12080be73d836b9fb7b23ab1b152f",
+      "sha256": "0886af2e0562e9e26a02c0974be4089d3491d741deeed6fa8579b29c43ae3b7a",
       "axes": {
         "wght": {
           "min": 300.0,
@@ -83,10 +83,10 @@
     {
       "family": "Daikonic Transit Code",
       "style": "normal",
-      "version": "1.1.1",
-      "release": "https://github.com/daikonic-org/transit-typeface/releases/tag/Transit-1.1.1",
+      "version": "1.2.0",
+      "release": "https://github.com/daikonic-org/transit-typeface/releases/tag/Transit-1.2.0",
       "file": "DaikonicTransitCodeNarrow-VF.woff2",
-      "sha256": "1894a89c0683d2e5ce7661e17a3a59a73d6625d50143c62fc211a83aff502de0",
+      "sha256": "9f14c4b83a3028b6fe9a4171ba13824be6def4c757b5107d654d308e9d5f01ff",
       "axes": {
         "wght": {
           "min": 350.0,
@@ -95,21 +95,22 @@
         }
       },
       "derivation": {
-        "archive": "WOFF2-daikonic-transit-1.1.1.zip",
-        "archiveSha256": "44f37c55e082b6a669cfb12de5de6da35a326b52ea7211365f3cda393c3729a6",
+        "archive": "WOFF2-daikonic-transit-1.2.0.zip",
+        "archiveSha256": "499e1a71e35c4421afc380b89ef26c37d5f2f70c24663b7352246b9955ff602e",
         "fontToolsVersion": "4.68.0",
         "pinnedAxes": {
           "wdth": 94
-        }
+        },
+        "sourceSha256": "4ca16b14a20fe6c7b6bf932fd6fb70fcc1d75a5ed202df3599cefb5509124edd"
       }
     },
     {
       "family": "Daikonic Transit Code",
       "style": "italic",
-      "version": "1.1.1",
-      "release": "https://github.com/daikonic-org/transit-typeface/releases/tag/Transit-1.1.1",
+      "version": "1.2.0",
+      "release": "https://github.com/daikonic-org/transit-typeface/releases/tag/Transit-1.2.0",
       "file": "DaikonicTransitCodeNarrow-Italic-VF.woff2",
-      "sha256": "4c727665f90d3a2a8742dbfc1e39d321b4ec29a47b52b8c2268d30b471cb6621",
+      "sha256": "03eef624855edef6f2796f018c61212b12707af9e8cfb1cda96725110833d342",
       "axes": {
         "wght": {
           "min": 350.0,
@@ -118,12 +119,13 @@
         }
       },
       "derivation": {
-        "archive": "WOFF2-daikonic-transit-1.1.1.zip",
-        "archiveSha256": "44f37c55e082b6a669cfb12de5de6da35a326b52ea7211365f3cda393c3729a6",
+        "archive": "WOFF2-daikonic-transit-1.2.0.zip",
+        "archiveSha256": "499e1a71e35c4421afc380b89ef26c37d5f2f70c24663b7352246b9955ff602e",
         "fontToolsVersion": "4.68.0",
         "pinnedAxes": {
           "wdth": 94
-        }
+        },
+        "sourceSha256": "4870256042c2326c6c797f4ad297bc2f8f5de7c2511a783435c11a0598d88e1e"
       }
     }
   ]
