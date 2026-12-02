@@ -191,7 +191,7 @@ Public control-prop changes also require the [design-sync preview and contract
 checks](../../.design-sync/NOTES.md#build); its hidden preview tree has a separate
 TypeScript project and is outside workspace package type-checks.
 
-Keep `@zod-to-form/vite` exactly pinned to `0.5.1` in Studio and visual-editor for the unified configuration contract. Babel 8 requires Node `^22.18.0 || >=24.11.0`; the current jsdom 31 test toolchain requires the higher range `^22.22.2 || ^24.15.0 || >=26.0.0`. Published package engine declarations retain that combined supported range; the root tooling engine requires Node >=26.13.0. Older Node 22/24 releases and Node 23/25 are unsupported. The previous `0.4.8` plugin compatibility pin applied to the old Node 22.13 floor.
+Keep `@zod-to-form/vite` exactly pinned to `0.5.3` in Studio and visual-editor for the unified configuration contract. Babel 8 requires Node `^22.18.0 || >=24.11.0`; the current jsdom 31 test toolchain requires the higher range `^22.22.2 || ^24.15.0 || >=26.0.0`. Published package engine declarations retain that combined supported range; the root tooling engine requires Node >=26.13.0. Older Node 22/24 releases and Node 23/25 are unsupported. The previous `0.4.8` plugin compatibility pin applied to the old Node 22.13 floor.
 
 ## Dependency Compatibility and Audit Exceptions
 
@@ -229,8 +229,8 @@ Keep TypeScript `6.0.3` in docs and the `typescript-classic` alias in codegen: T
 The October dependency refresh uses React/React DOM `19.3.1` and Zod `4.6.7` in both manifests and workspace overrides. Mutative 2 retains the producer API but changes patch ordering and patch-value identity; verify forward/inverse replay, edit reconciliation and source synchronization when upgrading it. Camelcase 10 requires Node 22, within the existing supported range.
 
 The October 26 dependency refresh uses react-day-picker 10 through the shared
-Calendar wrapper and vscode-languageserver 11. The workspace uses resolver 7.0.8.
-`@zod-to-form/react@0.13.1` and `@zod-to-form/vite@0.5.1` declare support
+Calendar wrapper and vscode-languageserver 11. The December dependency refresh uses resolver 7.0.10.
+`@zod-to-form/react@0.13.3` and `@zod-to-form/vite@0.5.3` declare support
 for resolver 5 and 7.0.8 onward in the 7.x series. Recheck generated form validation,
 error display and submission when upgrading the resolver. TypeDoc and the
 codegen compiler-API alias retain TypeScript 6.0.3, while workspace compilation

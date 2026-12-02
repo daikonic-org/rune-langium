@@ -34,7 +34,6 @@ new_sqlite_classes = ["RuneLspSession"]
 [observability]
 enabled = true
 
-
 # `[vars]` is uploaded verbatim on every `wrangler deploy` (unlike Cloudflare
 # Pages, this Worker has no separate dashboard-managed env-var store) — so
 # ALLOWED_ORIGIN here must stay production-only. For local multi-origin dev
