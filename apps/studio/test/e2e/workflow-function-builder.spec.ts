@@ -1037,6 +1037,67 @@ async function showCanvas(composer: Locator) {
   if ((await source.getAttribute('aria-pressed')) === 'true') await source.click();
 }
 
+test('gives Compose expressions the full Source pane and keeps Variables below scrolling rows', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const library =
+    source +
+    `
+func ManyExpressions:
+ inputs: value number (1..1)
+ output: result number (1..1)
+` +
+    Array.from({ length: 42 }, (_, index) => ` alias step${index}: value + ${index}\n`).join('') +
+    ' set result: step41\n';
+  const composer = await openComposition(page, library);
+  const pane = composer.getByRole('region', { name: 'Composition source', exact: true });
+  const rows = pane.locator('.expression-workspace__rows');
+  const spaceBelow = async (content: Locator) => {
+    const [source, item] = await Promise.all([pane.boundingBox(), content.boundingBox()]);
+    return source && item ? Math.abs(source.y + source.height - item.y - item.height) : Infinity;
+  };
+  const tray = pane.getByRole('region', { name: 'Available variables', exact: true });
+  for (const [name, expression] of [
+    ['Double', 'operation-0'],
+    ['ManyExpressions', 'alias-0']
+  ]) {
+    await composer.getByRole('button', { name: `Open ${name} workflow`, exact: true }).click();
+    const input = pane
+      .getByTestId(`expression-row-${expression}`)
+      .getByRole('button', { name: 'Edit value', exact: true });
+    await input.press('Enter');
+    await expect(tray).toBeVisible();
+    await page.keyboard.press('Escape');
+    for (const viewport of [
+      { width: 1280, height: 720 },
+      { width: 1600, height: 900 }
+    ]) {
+      await page.setViewportSize(viewport);
+      await expect.poll(() => spaceBelow(tray)).toBeLessThanOrEqual(16);
+    }
+    if (name === 'Double') {
+      await pane.getByRole('button', { name: 'TypeScript', exact: true }).click();
+      const generated = pane.getByTestId('generated-expression').locator('.cm-editor');
+      await expect(generated).toBeVisible();
+      await expect.poll(() => spaceBelow(generated)).toBeLessThanOrEqual(16);
+      await pane.getByRole('button', { name: 'Rune', exact: true }).click();
+    } else {
+      await page.setViewportSize({ width: 1280, height: 460 });
+      await expect.poll(() => spaceBelow(tray)).toBeLessThanOrEqual(16);
+      await expect.poll(() => rows.evaluate((element) => element.clientHeight)).toBeGreaterThan(100);
+      await expect.poll(() => tray.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+      await expect.poll(() => rows.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+      await pane.getByTestId('expression-row-operation-0').scrollIntoViewIfNeeded();
+      await expect.poll(() => rows.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+      await expect(tray.getByRole('textbox', { name: 'Filter variables', exact: true })).toBeInViewport();
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+  }
+  await pane.getByRole('button', { name: 'Hide expression editor', exact: true }).click();
+  const rune = pane.getByTestId('implementation-editor').locator('.cm-editor');
+  await expect(rune).toBeVisible();
+  await expect.poll(() => spaceBelow(rune)).toBeLessThanOrEqual(16);
+});
+
 test('resizes Compose side panels without editing source or replacing the canvas', async ({ page }, info) => {
   test.setTimeout(90000);
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -1380,7 +1441,20 @@ func PaletteCall${i}:
   });
   expect(headingType.family).toBe(headingType.bodyFamily);
   expect(headingType.tracking).toBeCloseTo(headingType.fontSize * 0.04);
-  expect((await palette.locator('.function-composer__catalog').boundingBox())!.height).toBeLessThanOrEqual(288);
+  const catalog = palette.locator('.function-composer__catalog');
+  const primitives = palette.getByRole('region', { name: 'Primitives', exact: true });
+  for (const height of [720, 900]) {
+    await page.setViewportSize({ width: 1280, height });
+    await expect
+      .poll(async () => {
+        const [list, tray] = await Promise.all([catalog.boundingBox(), primitives.boundingBox()]);
+        return list && tray ? Math.abs(tray.y - list.y - list.height) : Infinity;
+      })
+      .toBeLessThanOrEqual(12);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const scroller = tree.getByTestId('namespace-tree');
+  await expect.poll(() => scroller.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   await expect(tree.getByRole('button', { name: 'Open Double workflow', exact: true })).toBeVisible();
   await expect(tree.getByRole('button', { name: 'Open PaletteCall124 workflow', exact: true })).toHaveCount(0);
   await expect(tree.getByTestId('kind-filter-pills')).toHaveCount(0);
@@ -1395,12 +1469,6 @@ func PaletteCall${i}:
   await expect(
     tree.getByTestId('ns-type-workflow.PaletteCall124#RosettaFunction').locator('[data-slot="list-card"]')
   ).toHaveAttribute('data-variant', 'compact');
-  const spacing = await palette.locator('.function-composer__catalog').evaluate((catalog) => {
-    const rows = catalog.querySelectorAll('[data-slot="list-card"]');
-    const last = rows[rows.length - 1]!;
-    return catalog.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom;
-  });
-  expect(spacing).toBeLessThan(16);
   const subtitle = await tree
     .getByTestId('ns-type-workflow.PaletteCall124#RosettaFunction')
     .locator('[data-slot="list-card-description"]');
@@ -1432,6 +1500,16 @@ func PaletteCall${i}:
     body: await page.screenshot({ animations: 'disabled' }),
     contentType: 'image/png'
   });
+  await page.setViewportSize({ width: 1280, height: 460 });
+  await scroller.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await expect(tree.getByRole('button', { name: 'Open PaletteCall99 workflow', exact: true })).toBeInViewport();
+  const output = primitives.getByRole('button', { name: 'Output', exact: true });
+  await output.scrollIntoViewIfNeeded();
+  await expect(output).toBeInViewport();
+  await search.scrollIntoViewIfNeeded();
+  await expect(search).toBeInViewport();
 });
 
 for (const theme of ['daikonic', 'light'])

@@ -65,7 +65,7 @@ export interface ExpressionWorkspaceProps {
   onContentChange(path: string, fullSource: string): void;
   onOpenSource(): void;
   onOpenComposer?(target?: ExpressionAddress): void;
-  inlineRune?: { content: ReactNode; hidden: boolean; onHiddenChange(hidden: boolean): void };
+  inlineRune?: { content: ReactNode; footer?: ReactNode; hidden: boolean; onHiddenChange(hidden: boolean): void };
   inlineCondition?: boolean;
   onEditingChange?: ExpressionEditorSlotProps['onEditingChange'];
   onRuneView?(view: EditorView): void;
@@ -437,7 +437,7 @@ export const ExpressionWorkspace = withInstrumentation(
       <section
         id={editorId}
         data-expanded={expanded}
-        className="expression-workspace flex shrink-0 flex-col gap-1"
+        className={`expression-workspace flex flex-col gap-1 ${inlineRune ? 'expression-workspace--bounded' : 'shrink-0'}`}
         aria-label={target ? 'Condition expression' : 'Function implementation'}
       >
         <div className="flex min-h-6 shrink-0 flex-wrap items-center justify-between gap-1">
@@ -521,7 +521,11 @@ export const ExpressionWorkspace = withInstrumentation(
         </div>
         <div
           aria-hidden={language !== 'rune' || Boolean(inlineContent && !raw)}
-          className={language === 'rune' && (!inlineContent || raw) ? 'flex shrink-0 flex-col' : 'hidden'}
+          className={
+            language === 'rune' && (!inlineContent || raw)
+              ? `flex flex-col ${inlineRune ? 'expression-workspace__rune' : 'shrink-0'}`
+              : 'hidden'
+          }
           onMouseMove={
             hoverRune
               ? (event) => hoverRune(viewRef.current?.posAtCoords({ x: event.clientX, y: event.clientY }) ?? undefined)
@@ -563,8 +567,19 @@ export const ExpressionWorkspace = withInstrumentation(
           )}
         </div>
         {inlineContent && (
-          <div id={editorId + '-inline'} hidden={!inlineVisible}>
-            {inlineContent}
+          <div
+            id={editorId + '-inline'}
+            className={inlineRune && inlineVisible ? 'expression-workspace__inline' : undefined}
+            hidden={!inlineVisible}
+          >
+            {inlineRune ? (
+              <>
+                <div className="studio-scroll expression-workspace__rows">{inlineContent}</div>
+                {inlineRune.footer}
+              </>
+            ) : (
+              inlineContent
+            )}
           </div>
         )}
         {language !== 'rune' && !originalSourceCurrent && (
