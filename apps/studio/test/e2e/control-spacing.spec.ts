@@ -1,12 +1,24 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Pradeep Mouli
-import { expect } from '@playwright/test';
+import { createHash } from 'node:crypto';
+import { expect, type Response } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import fontManifest from '../../../../packages/design-system/src/fonts/manifest.json' with { type: 'json' };
 import { test } from '../helpers/studio-test.js';
 import { dismissLocalTransportNotices } from '../helpers/expression-workspace.js';
 import { waitForEntranceAnimations } from '../prod-ux/readiness.js';
 
 test('loads Transit Code Book Narrow for Source and inline editing', async ({ page }) => {
+  const codeFonts = fontManifest.fonts.filter((font) => font.family === 'Daikonic Transit Code');
+  const loadedAssets = new Map<string, Response>();
+  page.on('response', (response) => {
+    if (response.request().resourceType() !== 'font') return;
+    const asset = new URL(response.url()).pathname.split('/').at(-1);
+    for (const { file } of codeFonts) {
+      const stem = file.replace(/\.woff2$/, '');
+      if (asset === file || asset?.startsWith(`${stem}-`)) loadedAssets.set(file, response);
+    }
+  });
   await page.goto('./');
   await page.locator('input[type="file"][accept=".rosetta"]').setInputFiles({
     name: 'type-width.rosetta',
@@ -32,7 +44,6 @@ test('loads Transit Code Book Narrow for Source and inline editing', async ({ pa
     // Measure at one CSS pixel per font unit so layout rounding stays below the advance change.
     const uprightFont = '350 1043px ' + family;
     const italicFont = 'italic ' + uprightFont;
-    const canvas = document.createElement('canvas').getContext('2d')!;
     const metrics = (font: string) => {
       const sample = document.createElement('span');
       sample.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;letter-spacing:normal;';
@@ -43,19 +54,12 @@ test('loads Transit Code Book Narrow for Source and inline editing', async ({ pa
         sample.textContent = value;
         return sample.getBoundingClientRect().width;
       };
-      canvas.font = font;
-      const ink = canvas.measureText('W');
-      const result = {
-        cells: width('mmmmmmmmmm'),
-        inkWidth: ink.actualBoundingBoxLeft + ink.actualBoundingBoxRight,
-        comparison: width('>='),
-        single: width('m')
-      };
+      const result = { cells: width('mmmmmmmmmm'), comparison: width('>='), single: width('m') };
       sample.remove();
       return result;
     };
-    const upright = await document.fonts.load(uprightFont, 'mW >=');
-    const italic = await document.fonts.load(italicFont, 'mW >=');
+    const upright = await document.fonts.load(uprightFont, 'm >=');
+    const italic = await document.fonts.load(italicFont, 'm >=');
     const tokens = getComputedStyle(document.documentElement);
     return {
       upright: metrics(uprightFont),
@@ -68,10 +72,18 @@ test('loads Transit Code Book Narrow for Source and inline editing', async ({ pa
   });
   expect(metrics.loaded).toBe(true);
   // Transit 1.2.0 narrows outlines at 94% while retaining a 600-unit code cell.
-  for (const { cells, inkWidth } of [metrics.upright, metrics.italic]) {
-    expect(cells / 10).toBeCloseTo(600, 1);
-    // Book Narrow's W outline measures 512 units.
-    expect(Math.abs(inkWidth - 512)).toBeLessThan(4);
+  expect(metrics.upright.cells / 10).toBeCloseTo(600, 1);
+  expect(metrics.italic.cells / 10).toBeCloseTo(600, 1);
+  expect(loadedAssets.size).toBe(2);
+  for (const { file, sha256 } of codeFonts) {
+    const response = loadedAssets.get(file)!;
+    expect(response.ok(), file).toBe(true);
+    expect(
+      createHash('sha256')
+        .update(await response.body())
+        .digest('hex'),
+      file
+    ).toBe(sha256);
   }
   expect(metrics.upright.comparison).toBeCloseTo(metrics.upright.single, 1);
   expect(metrics.mono).toContain('JetBrains Mono');
