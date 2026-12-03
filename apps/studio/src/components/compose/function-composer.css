@@ -478,6 +478,7 @@
   background: var(--accent);
 }
 .composition-variable-tag:focus-visible, .composition-node__bound-value:focus-visible, .composition-node__port-action:focus-visible {
+  box-shadow: var(--shadow-sm);
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }

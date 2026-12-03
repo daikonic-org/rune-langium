@@ -46,6 +46,7 @@ import { Field, FieldError, FieldGroup, FieldLegend, FieldSet } from '@rune-lang
 import { Textarea } from '@rune-langium/design-system/ui/textarea';
 import { Button } from '@rune-langium/design-system/ui/button';
 import { Badge } from '@rune-langium/design-system/ui/badge';
+import { Disclosure } from '@rune-langium/design-system/ui/collapsible';
 import { TypeHeader, INSPECTOR_FORM_HEADER_CLASS, INSPECTOR_FORM_CLASS } from '../TypeHeader.js';
 import { InspectorFrame } from './inspector/InspectorFrame.js';
 import { InspectorFooter } from './inspector/InspectorFooter.js';
@@ -664,12 +665,11 @@ function FunctionForm({
                         />
                       </fieldset>{' '}
                       {signatureOnly ? (
-                        <details className="mt-2 border-t border-border py-panel-y">
-                          <summary className="section-heading cursor-pointer">Function metadata</summary>
+                        <Disclosure label="Function metadata" className="mt-2 border-t border-border py-panel-y">
                           <div data-slot="function-metadata" className="pt-panel-y">
                             {metadataSections}
                           </div>
-                        </details>
+                        </Disclosure>
                       ) : renderFunctionBodyEditor ? (
                         renderFunctionBodyEditor({ nodeId, readOnly: sourceReadOnly })
                       ) : (

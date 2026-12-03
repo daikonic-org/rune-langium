@@ -134,7 +134,7 @@ export const InlineExpressionField = withInstrumentation(
         sourceTarget={target}
         renderSyntax={renderSyntax}
         loadPicker={loadPicker}
-        readOnly={binding.readOnly}
+        readOnly={!editable || binding.readOnly}
         canCommit={() => !binding.readOnly && isCurrent()}
         scope={scope ?? emptyScope}
         renderTextEditor={({ value, onChange: change }) => (
@@ -182,6 +182,7 @@ export const InlineExpressionRows = withInstrumentation(
     highlightedRange,
     pending,
     editable,
+    readOnly = session.binding.readOnly,
     invalid,
     showStatement = true,
     inspectedRegion,
@@ -191,11 +192,11 @@ export const InlineExpressionRows = withInstrumentation(
     session: InlineExpressionSession;
     rows: readonly ExpressionRow[];
     draft?: ExpressionRowDraft;
-    onChange(row: ExpressionRow | undefined, text: string): void;
+    onChange?(row: ExpressionRow | undefined, text: string): void;
     onRemove?(row: ExpressionRow): void;
     onAdd?(): void;
-    onApply(): void;
-    onDiscard(): void;
+    onApply?(): void;
+    onDiscard?(): void;
     onActiveSlot?(slot: ExpressionSlot | undefined): void;
     onInspectReference?(reference: ExpressionReferenceDetails): void;
     onEditingChange?(editing: boolean): void;
@@ -203,6 +204,7 @@ export const InlineExpressionRows = withInstrumentation(
     highlightedRange?: SourceRegion;
     pending: boolean;
     editable: boolean;
+    readOnly?: boolean;
     invalid?: boolean;
     showStatement?: boolean;
     inspectedRegion?: SourceRegion;
@@ -242,7 +244,7 @@ export const InlineExpressionRows = withInstrumentation(
     const sameRegion = (region: SourceRegion) => draft?.region.from === region.from && draft?.region.to === region.to;
     const controls = (
       <div className="flex flex-wrap items-center gap-1">
-        <Button size="sm" onClick={onApply} disabled={pending || invalid || !editable || editing}>
+        <Button size="sm" onClick={onApply} disabled={pending || invalid || !editable || readOnly || editing}>
           {pending ? 'Applying…' : 'Apply'}
         </Button>
         <Button
@@ -251,7 +253,7 @@ export const InlineExpressionRows = withInstrumentation(
           variant="ghost"
           onClick={() => {
             discardedRemoval.current = removalFrom;
-            onDiscard();
+            onDiscard?.();
           }}
           disabled={pending || editing}
         >
@@ -265,7 +267,7 @@ export const InlineExpressionRows = withInstrumentation(
       </div>
     );
     return (
-      <div ref={list} className="flex min-w-0 flex-col gap-1">
+      <div ref={list} className="flex min-w-0 flex-col gap-2">
         {rows.map((row, index) => {
           const rowKey = row.kind + '-' + row.index;
           const previousEnd = rows[index - 1]?.statement.to ?? session.binding.region.from;
@@ -275,15 +277,14 @@ export const InlineExpressionRows = withInstrumentation(
           const text = matching ? draft!.text : source.slice(row.region.from, row.region.to);
           const prefix = showStatement && renderTrimmed(row.statement.from, row.region.from);
           const trivia = renderTrimmed(previousEnd, row.statement.from);
-          const inspectReadOnly = session.binding.readOnly && onInspectReference;
           const inline =
-            editingRow === rowKey || ((editable || inspectReadOnly) && (!draft || matching) && !editing && !removing);
+            editingRow === rowKey || ((editable || readOnly) && (!draft || matching) && !editing && !removing);
           const remove =
             onRemove && prefix && editable && !pending && !editing && (!draft || matching) && !removing
               ? () => onRemove(row)
               : undefined;
           const statementTrigger =
-            prefix && onInspect && inline && !inspectReadOnly
+            prefix && onInspect && inline && !readOnly
               ? { label: prefix.text, content: prefix.content, selected: inspected }
               : undefined;
           return (
@@ -295,7 +296,7 @@ export const InlineExpressionRows = withInstrumentation(
               data-expression-removing={removing || undefined}
               label={onRemove && prefix ? prefix.text.replace(/:$/, '') : undefined}
               onRemove={remove}
-              className="min-w-0 rounded border border-border px-2 py-1 data-[expression-selected]:border-primary data-[expression-removing]:border-destructive"
+              className="studio-card flex min-w-0 flex-col gap-1 px-3 py-1.5 data-[expression-selected]:border-primary data-[expression-removing]:border-destructive"
               onFocusCapture={() => onInspect?.(row)}
             >
               {trivia && <pre className="whitespace-pre-wrap font-code text-xs text-caption">{trivia.content}</pre>}
@@ -320,12 +321,12 @@ export const InlineExpressionRows = withInstrumentation(
                 {inline ? (
                   <InlineExpressionField
                     session={session}
-                    editable={editable}
+                    editable={editable && !readOnly}
                     target={expressionRowTarget(row)}
                     compositionArgumentNames={matching ? draft?.argumentNames : undefined}
                     statementTrigger={statementTrigger}
                     value={text}
-                    onChange={(next) => onChange(row, next)}
+                    onChange={(next) => onChange?.(row, next)}
                     onActiveSlot={(slot) => {
                       if (slot) onInspect?.(row);
                       onActiveSlot?.(slot);
@@ -349,7 +350,7 @@ export const InlineExpressionRows = withInstrumentation(
         })}
         {draft?.alias && (
           <div
-            className="flex min-w-0 flex-wrap items-baseline gap-1 rounded border border-border px-2 py-1"
+            className="studio-card flex min-w-0 flex-wrap items-baseline gap-1 px-3 py-1.5"
             data-testid="expression-row-new"
             data-expression-from={draft.region.from}
           >
@@ -369,7 +370,7 @@ export const InlineExpressionRows = withInstrumentation(
               target={{ draftAlias: true }}
               compositionArgumentNames={draft.argumentNames}
               value={draft.text}
-              onChange={(text) => onChange(undefined, text)}
+              onChange={(text) => onChange?.(undefined, text)}
               onActiveSlot={onActiveSlot}
               onInspectReference={onInspectReference}
               onEditingChange={(active) => updateEditingRow(active ? 'new' : undefined)}

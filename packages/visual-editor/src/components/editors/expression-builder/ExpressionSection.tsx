@@ -75,7 +75,7 @@ export function ExpressionSection({
           type="button"
           size="icon-xs"
           variant="ghost"
-          className="absolute end-1 top-0.5 text-destructive hover:text-destructive"
+          className="absolute end-1 top-0.5 text-muted-foreground hover:text-destructive focus-visible:text-destructive [transition:none]"
           data-expression-remove
           data-expression-section-handle
           aria-label={removeLabel}
