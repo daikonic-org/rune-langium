@@ -20,6 +20,7 @@ export const InstanceGraphPanel = withInstrumentation(
       id: node.id,
       position: { x: (index % 3) * 180, y: Math.floor(index / 3) * 90 },
       data: { label: node.pointer || node.label, pointer: node.pointer },
+      className: 'studio-card',
       type: 'default'
     }));
     const edges: Edge[] = graph.edges.map((edge) => ({ id: edge.id, source: edge.source, target: edge.target }));

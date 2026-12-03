@@ -642,7 +642,11 @@ describe('source-bound expression workspace', () => {
     const view = EditorView.findFromDOM(editor.querySelector('.cm-editor')!)!;
     act(() => view.dispatch({ changes: { from: source.indexOf('1\n'), insert: '9' } }));
     expect(view.state.doc.toString()).toBe(source);
-    expect(host.getByRole('button', { name: 'Builder' })).toBeDisabled();
+    expect(host.queryByTestId('inline-expression-builder')).not.toBeInTheDocument();
+    fireEvent.click(host.getByRole('button', { name: 'Show expression editor' }));
+    const builder = host.getByTestId('inline-expression-builder');
+    expect(builder).toHaveTextContent('1');
+    expect(builder.querySelector('button, input, textarea')).toBeNull();
     expect(writes).not.toHaveBeenCalled();
   });
 

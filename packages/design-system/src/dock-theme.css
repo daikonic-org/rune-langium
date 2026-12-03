@@ -190,10 +190,7 @@
   --dv-active-sash-color: var(--primary);
 }
 
-/* Panel surface: rounded corners, slightly elevated over the dark gap.
- * Composes the `.studio-card` chrome (radius / background / two-tier
- * shadow) defined in design-system/theme.css so a Dockview panel and
- * a `.rune-node` on the same dark canvas read with matching elevation.
+/* Dockview panels use the same medium elevation as canvas cards.
  * The shared hairline width and border token keep panel boundaries aligned
  * with forms, lists and portaled overlays. The inset header divider uses the
  * same border color; resize handles continue to own the gaps between panels.
@@ -204,8 +201,7 @@
   background: var(--card);
   box-shadow:
     0 0 0 var(--hairline) var(--border),
-    0 1px 2px rgba(0, 0, 0, 0.08),
-    0 2px 6px rgba(0, 0, 0, 0.10);
+    var(--shadow-md);
 }
 
 /* Tab header background matches card surface; top corners follow panel radius. */
