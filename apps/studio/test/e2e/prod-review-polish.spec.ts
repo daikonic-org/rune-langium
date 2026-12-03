@@ -76,7 +76,7 @@ test('Source uses Transit Code Book and enables contextual shaping', async ({ pa
   });
   expect(metrics.upright).toBe(true);
   expect(metrics.italic).toBe(true);
-  // Transit 1.2.0 compacts a spaced assignment by one cell with contextual shaping.
+  // Transit Code compacts a spaced assignment by one cell with contextual shaping.
   expect(metrics.shaped).toBeCloseTo(metrics.unshaped - metrics.cellWidth, 1);
 });
 

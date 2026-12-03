@@ -71,7 +71,7 @@ test('loads Transit Code Book Narrow for Source and inline editing', async ({ pa
     };
   });
   expect(metrics.loaded).toBe(true);
-  // Transit 1.2.0 narrows outlines at 94% while retaining a 600-unit code cell.
+  // Transit Code Narrow retains a 600-unit cell with its width axis pinned at 94%.
   expect(metrics.upright.cells / 10).toBeCloseTo(600, 1);
   expect(metrics.italic.cells / 10).toBeCloseTo(600, 1);
   expect(loadedAssets.size).toBe(2);
