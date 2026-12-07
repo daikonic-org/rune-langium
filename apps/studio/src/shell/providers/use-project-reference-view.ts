@@ -10,6 +10,7 @@ import type { WorkspaceState } from './workspace-context.js';
 import {
   mergeProjectReferenceFiles,
   prepareProjectReferenceView,
+  retainProjectReferenceFiles,
   type ProjectReferenceInventory
 } from '../../services/project-reference-view.js';
 import { installProjectParserDocuments } from '../../services/workspace.js';
@@ -28,6 +29,7 @@ export const useProjectReferenceView = withInstrumentation(
       parsed: WorkspaceState['parsedModels'];
       files: WorkspaceState['files'];
       view?: WorkspaceState;
+      viewReferenceFiles?: WorkspaceState['files'];
       inventory?: ProjectReferenceInventory;
       preparing?: boolean;
       error?: string;
@@ -49,6 +51,7 @@ export const useProjectReferenceView = withInstrumentation(
         referenceDocuments.current = input.referenceDocuments;
         latestView.current = undefined;
       }
+      const capture = { workspaceId: state.workspaceId, input, parsed: state.parsedModels, files: state.files };
       const work = prepareProjectReferenceView(
         input,
         state,
@@ -57,15 +60,19 @@ export const useProjectReferenceView = withInstrumentation(
         undefined,
         (inventory) => {
           if (abort.signal.aborted) return;
-          setPublished((previous) => ({
-            workspaceId: state.workspaceId,
-            input,
-            parsed: state.parsedModels,
-            files: state.files,
-            view: previous && previous.workspaceId === state.workspaceId ? previous.view : undefined,
-            inventory,
-            preparing: true
-          }));
+          setPublished((previous) => {
+            const retained = previous?.workspaceId === state.workspaceId ? previous : undefined;
+            return {
+              ...capture,
+              view: retained?.view,
+              viewReferenceFiles: retained?.viewReferenceFiles,
+              inventory: {
+                ...inventory,
+                files: retainProjectReferenceFiles(inventory.files, retained?.viewReferenceFiles)
+              },
+              preparing: true
+            };
+          });
         }
       );
       let currentView: WorkspaceState | undefined;
@@ -90,25 +97,30 @@ export const useProjectReferenceView = withInstrumentation(
               ? { ...view, parsedModels, models: parsedModels.map((entry) => entry.model) }
               : view;
             latestView.current = currentView;
-            setPublished({
-              workspaceId: state.workspaceId,
-              input,
-              parsed: state.parsedModels,
-              files: state.files,
-              view: currentView
-            });
+            const ready = currentView;
+            setPublished((prior) => ({
+              ...capture,
+              view: ready,
+              viewReferenceFiles: retainProjectReferenceFiles(
+                ready.files,
+                prior && prior.workspaceId === state.workspaceId
+                  ? (prior.inventory?.files ?? prior.viewReferenceFiles)
+                  : undefined
+              )
+            }));
           }
         })
         .catch((error) => {
           if (!abort.signal.aborted)
-            setPublished((previous) => ({
-              workspaceId: state.workspaceId,
-              input,
-              parsed: state.parsedModels,
-              files: state.files,
-              view: previous && previous.workspaceId === state.workspaceId ? previous.view : undefined,
-              error: error instanceof Error ? error.message : 'Reference view unavailable.'
-            }));
+            setPublished((previous) => {
+              const retained = previous?.workspaceId === state.workspaceId ? previous : undefined;
+              return {
+                ...capture,
+                view: retained?.view,
+                viewReferenceFiles: retained?.viewReferenceFiles,
+                error: error instanceof Error ? error.message : 'Reference view unavailable.'
+              };
+            });
         });
       const unregister = state.workspaceId
         ? registerProjectNamespaceHydrator(
@@ -140,7 +152,7 @@ export const useProjectReferenceView = withInstrumentation(
       published?.parsed === state.parsedModels &&
       published?.files === state.files;
     const inventory = current ? published?.inventory : undefined;
-    const referenceFiles = inventory?.files ?? view?.files;
+    const referenceFiles = inventory?.files ?? (view && published?.viewReferenceFiles);
     const files = useMemo(
       () => (referenceFiles ? mergeProjectReferenceFiles(state.files, referenceFiles) : state.files),
       [state.files, referenceFiles]

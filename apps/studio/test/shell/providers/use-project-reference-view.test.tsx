@@ -81,6 +81,58 @@ it('exposes verified source and declaration inventory while semantic preparation
   expect(useEditorStore.getState().pendingHydrationNamespaces).toContain('pinned');
 });
 
+it.each([false, true])(
+  'keeps the dependency snapshot through a source reparse, references=%s',
+  async (hasReferences) => {
+    const state = stateFor([file('workflow.rosetta', 'namespace workflow')]);
+    const withReferences = (current: WorkspaceState, path = '/elements@0') => ({
+      ...current,
+      files: hasReferences
+        ? [...current.files, { ...reference, exports: [{ name: 'Payment', type: 'Data', path }] }]
+        : [...current.files]
+    });
+    const first = withReferences(state);
+    const refreshed = { ...state, parsedModels: [] };
+    const linking = Promise.withResolvers<WorkspaceState>();
+    let publishInventory: Parameters<typeof prepareProjectReferenceView>[5];
+    vi.mocked(prepareProjectReferenceView)
+      .mockResolvedValueOnce(first)
+      .mockImplementationOnce((_input, _state, _install, _signal, _link, publish) => {
+        publishInventory = publish;
+        return linking.promise;
+      });
+    const { result, rerender } = renderHook(({ state }) => useProjectReferenceView(runtime, state), {
+      initialProps: { state }
+    });
+    await waitFor(() => expect(result.current.referenceView?.status).toBe('ready'));
+    const dependencies = result.current.state.files;
+
+    rerender({ state: refreshed });
+    expect(result.current.referenceView?.status).toBe('loading');
+    expect(result.current.state.files).toBe(dependencies);
+    const inventory = withReferences(refreshed);
+    expect(publishInventory).toBeDefined();
+    act(() => publishInventory?.(inventory));
+    expect(result.current.referenceView?.status).toBe('loading');
+    expect(result.current.state.files).toBe(dependencies);
+
+    await act(async () => linking.resolve(withReferences(refreshed)));
+    expect(result.current.referenceView?.status).toBe('ready');
+    expect(result.current.state.parsedModels).toBe(refreshed.parsedModels);
+    expect(result.current.state.files).toBe(dependencies);
+
+    const changed = hasReferences
+      ? { ...refreshed, parsedModels: [] }
+      : stateFor([file('workflow.rosetta', 'namespace changed')]);
+    vi.mocked(prepareProjectReferenceView).mockResolvedValueOnce(withReferences(changed, '/elements@1'));
+    rerender({ state: changed });
+    await waitFor(() => expect(result.current.referenceView?.status).toBe('ready'));
+    expect(result.current.state.files).not.toBe(dependencies);
+    if (hasReferences) expect(result.current.state.files[1]?.exports?.[0]?.path).toBe('/elements@1');
+    else expect(result.current.state.files[0]?.content).toBe('namespace changed');
+  }
+);
+
 it('ignores an obsolete inventory callback after switching workspaces', async () => {
   const callbacks: NonNullable<Parameters<typeof prepareProjectReferenceView>[5]>[] = [];
   vi.mocked(prepareProjectReferenceView).mockImplementation((_input, _state, _install, _signal, _link, publish) => {
