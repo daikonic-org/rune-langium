@@ -44,6 +44,7 @@ import {
   createExpressionStarter
 } from '@rune-langium/visual-editor';
 import { Button } from '@rune-langium/design-system/ui/button';
+import { Disclosure } from '@rune-langium/design-system/ui/collapsible';
 import { Input, SearchInput } from '@rune-langium/design-system/ui/input';
 import { ArrowLeft, Plus, Workflow, Code, Network, ArrowUpRight } from 'lucide-react';
 import { requestExpressionScope, requestFunctionComposition } from '../../services/workspace.js';
@@ -202,7 +203,7 @@ function Composer({
   const paletteSearch = useRef<HTMLInputElement>(null);
   const [details, setDetails] = useState<'signature' | 'step' | Pick<ExpressionRow, 'kind' | 'index'>>('signature');
   const [referenceTrail, setReferenceTrail] = useState<InspectedReference[]>([]);
-  const [sourceTextVisible, setSourceTextVisible] = useState(false);
+  const [sourceTextPreference, setSourceTextVisible] = useState<boolean>();
   const [viewPreferences, setViewPreferences] = useState<Record<string, { source: boolean; canvas: boolean }>>({});
   const [selected, setSelected] = useState('return');
   const [focusId, setFocusId] = useState<string>();
@@ -271,6 +272,8 @@ function Composer({
   const file = editor?.file;
   const request = useRef(0);
   const [createdId, setCreatedId] = useState<string>();
+  const sourceReadOnly = Boolean(editor?.readOnly || file?.readOnly || file?.refOnly);
+  const sourceTextVisible = sourceTextPreference ?? sourceReadOnly;
   useEffect(() => {
     if (!createdId || !nodesById.has(createdId)) return;
     if (editor?.nodeId === createdId) setCreatedId(undefined);
@@ -281,7 +284,7 @@ function Composer({
     setActiveSlot(undefined);
     setTypingRows(undefined);
     setSourceFocus(undefined);
-    setSourceTextVisible(false);
+    setSourceTextVisible(undefined);
     setDetails('signature');
     setReferenceTrail([]);
     setSelected(selections.current.get(identity) ?? drafts.current.get(identity)?.stepId ?? 'return');
@@ -352,7 +355,7 @@ function Composer({
     };
   }, [linkedGraph, draft?.stepId]);
   const presentedSource = facts?.nodeId === identity ? facts.source : (file?.content ?? '');
-  const writable = Boolean(composition?.supported && file && !file.readOnly && !file.refOnly && !editor?.readOnly);
+  const writable = Boolean(composition?.supported && file && !sourceReadOnly);
   const owner = useMemo(() => {
     if (!editor?.parsed || !editor.parseCurrent) return undefined;
     const found = findExpressionOwner(editor.parsed.model, {
@@ -371,7 +374,7 @@ function Composer({
     );
     return binding && { binding, rows };
   }, [owner, editor?.documents, file, identity, rows]);
-  const sourceEditable = Boolean(composition && owner && file && !file.readOnly && !file.refOnly && !editor?.readOnly);
+  const sourceEditable = Boolean(composition && owner && file && !sourceReadOnly);
   useEffect(() => {
     if (!source || !rows.length || !file || !editor?.dependencySnapshot) return;
     let cancelled = false;
@@ -1206,12 +1209,12 @@ function Composer({
   useEffect(() => {
     if (!active || sourceRequest?.workspaceKey !== workspaceKey || sourceRequest.nodeId !== identity) return;
     setViewPreferences((all) => ({ ...all, [identity]: { source: true, canvas: false } }));
-    setSourceTextVisible(false);
+    setSourceTextVisible(undefined);
     setSourceFocus(sourceRequest.target && { from: sourceRequest.target.root.from });
     useComposeNavigationStore.getState().clearSource(sourceRequest);
   }, [active, sourceRequest, workspaceKey, identity]);
   useEffect(() => {
-    if (!sourceVisible || sourceFocus === undefined) return;
+    if (!sourceVisible || sourceTextVisible || sourceFocus === undefined) return;
     const row = sourceHost.querySelector<HTMLElement>('[data-expression-from="' + sourceFocus.from + '"]');
     const argument = sourceFocus.argument;
     const trigger = row?.querySelector<HTMLButtonElement>(
@@ -1222,7 +1225,7 @@ function Composer({
     trigger.focus({ preventScroll: true });
     if (argument !== undefined) trigger.click();
     setSourceFocus(undefined);
-  }, [sourceVisible, sourceHost, sourceFocus, sourceEditable, rows]);
+  }, [sourceVisible, sourceTextVisible, sourceHost, sourceFocus, sourceEditable, rows]);
   const hasUndo = !draft && !inlineEditing && runeView.current && undoDepth(runeView.current.state) > 0;
   const undoSource = () => {
     if (
@@ -1382,48 +1385,47 @@ function Composer({
         setError(undefined);
       }}
       onActiveSlot={setActiveSlot}
+      readOnly={sourceReadOnly}
       onEditingChange={(editing) => setTypingRows(editing ? displayedRows : undefined)}
       onHighlightRange={(range) => runeView.current?.dispatch({ effects: setExpressionHighlight.of(range) })}
       highlightedRange={codeHover}
-      after={!canvasVisible && presented?.supported && (activeSlot || variablesOpen) ? variableTray : undefined}
     />
   );
   const sourceView = editor ? (
-    <div className="function-composer__source studio-scroll">
-      <ExpressionWorkspace
-        key={identity}
-        {...editor}
-        inlineRune={{
-          content: expressionRows || (
-            <p role="status" className="text-caption">
-              Waiting for the current Rune source…
-            </p>
-          ),
-          hidden: sourceTextVisible,
-          onHiddenChange: (hidden) => {
-            setSourceTextVisible(hidden);
-            if (hidden) setActiveSlot(undefined);
-          }
-        }}
-        onRuneView={(view) => {
-          runeView.current = view;
-        }}
-        onRuneHover={(offset) => setCodeHover(offset === undefined ? undefined : { from: offset, to: offset })}
-        onRuneSelect={(selection, view) => {
-          if (
-            !sourceTextVisible ||
-            !view.hasFocus ||
-            !displayedRows ||
-            view.state.doc.toString() !== displayedRows.binding.source
-          )
-            return;
-          const row = displayedRows.rows.find(
-            ({ statement }) => selection.from >= statement.from && selection.to <= statement.to
-          );
-          if (row) inspectRow(row);
-        }}
-      />
-    </div>
+    <ExpressionWorkspace
+      key={identity}
+      {...editor}
+      inlineRune={{
+        content: expressionRows || (
+          <p role="status" className="text-caption">
+            Waiting for the current Rune source…
+          </p>
+        ),
+        footer: !canvasVisible && presented?.supported && (activeSlot || variablesOpen) ? variableTray : undefined,
+        hidden: sourceTextVisible,
+        onHiddenChange: (hidden) => {
+          setSourceTextVisible(hidden);
+          if (hidden) setActiveSlot(undefined);
+        }
+      }}
+      onRuneView={(view) => {
+        runeView.current = view;
+      }}
+      onRuneHover={(offset) => setCodeHover(offset === undefined ? undefined : { from: offset, to: offset })}
+      onRuneSelect={(selection, view) => {
+        if (
+          !sourceTextVisible ||
+          !view.hasFocus ||
+          !displayedRows ||
+          view.state.doc.toString() !== displayedRows.binding.source
+        )
+          return;
+        const row = displayedRows.rows.find(
+          ({ statement }) => selection.from >= statement.from && selection.to <= statement.to
+        );
+        if (row) inspectRow(row);
+      }}
+    />
   ) : null;
 
   return (
@@ -1536,7 +1538,7 @@ function Composer({
               watchLocationLayout(api);
             }}
             palette={
-              <aside className="function-composer__side function-composer__palette" aria-label="Composition palette">
+              <aside className="function-composer__side" aria-label="Composition palette">
                 <div className="function-composer__panel-body studio-scroll">
                   <SearchInput
                     ref={paletteSearch}
@@ -1787,7 +1789,7 @@ function Composer({
                       content: (
                         <section className="function-composer__source-pane" aria-label="Composition source">
                           {canvasVisible && <WorkbenchPaneHeading label="Source" />}
-                          <div className="min-h-0 flex-1 overflow-auto" ref={attachSource} />
+                          <div className="function-composer__source" ref={attachSource} />
                         </section>
                       )
                     }
@@ -1830,8 +1832,11 @@ function Composer({
                   editor && inspector && <section aria-label="Function signature">{inspector}</section>
                 )}
                 {!inspectedReference && presented && sourceOnly && (
-                  <details key={identity} className="border-t border-border px-inspector-x py-panel-y">
-                    <summary className="cursor-pointer text-xs font-medium">Canvas unavailable</summary>
+                  <Disclosure
+                    key={identity}
+                    label="Canvas unavailable"
+                    className="border-t border-border px-inspector-x py-panel-y"
+                  >
                     <ul className="mt-1 space-y-1">
                       {presented.reasons.map((reason, index) => (
                         <li key={index} className="text-xs text-caption">
@@ -1839,7 +1844,7 @@ function Composer({
                         </li>
                       ))}
                     </ul>
-                  </details>
+                  </Disclosure>
                 )}
                 {!inspectedReference && editor && (presented?.supported || inspectedRow || preview) && (
                   <div className="border-t border-border px-inspector-x py-panel-y">

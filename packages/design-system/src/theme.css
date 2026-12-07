@@ -350,14 +350,6 @@
   --glass-btn-text-hover:        oklch(0.92 0.01 220);
   --glass-btn-text-active:       oklch(0.7694 0.1486 56.99);
   --glass-btn-text-active-hover: oklch(0.8394 0.1486 56.99);
-  /* Multi-layer glass-button elevation/glow shadows — tokenised so the
-   * `<Button variant="glass">` CVA can reference them (`shadow-(--glass-btn-shadow*)`)
-   * instead of inlining unreadable multi-stop oklch strings. The -active* pair
-   * adds the sandy-brand toggle glow (driven by `aria-pressed`). */
-  --glass-btn-shadow:              0 1px 2px oklch(0 0 0 / 0.2);
-  --glass-btn-shadow-hover:        0 2px 8px oklch(0 0 0 / 0.3), 0 0 12px oklch(0.78 0.17 56.99 / 0.08);
-  --glass-btn-shadow-active:       0 1px 2px oklch(0 0 0 / 0.2), 0 0 8px oklch(0.78 0.17 56.99 / 0.15), inset 0 0 12px oklch(0.78 0.17 56.99 / 0.06);
-  --glass-btn-shadow-active-hover: 0 2px 8px oklch(0 0 0 / 0.3), 0 0 16px oklch(0.78 0.17 56.99 / 0.25), inset 0 0 16px oklch(0.78 0.17 56.99 / 0.08);
   --glass-dot-grid:              rgba(255, 255, 255, 0.04);
   --glass-kbd-bg:                rgba(255, 255, 255, 0.04);
   --glass-grid-line:             rgba(255, 255, 255, 0.015);
@@ -503,6 +495,10 @@
     outline-offset: 2px;
   }
 
+  :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), select, textarea):focus {
+    box-shadow: var(--shadow-sm);
+  }
+
   /* ── Global ::selection ─────────────────────────────────────────
    * Browser-native blue text-selection reads poorly on the dark
    * Daikon palette (foreground falls back to the unreadable native
@@ -541,35 +537,12 @@
     cursor: not-allowed;
   }
 
-  /* ── .studio-card — shared elevated-surface chrome ──────────────
-   * Same paradigm as the scrollbar baseline above: promote the
-   * 12px-radius / 1px-border / two-tier-shadow combo that ad-hoc
-   * declarations on `.rune-node` (visual-editor), `.dv-groupview`
-   * (studio dockview), and similar surfaces all converge on into a
-   * single utility. New surfaces can drop in `<div className=
-   * "studio-card">` and get matching chrome instead of re-declaring.
-   *
-   * Per existing component rules that need to differ on ONE
-   * dimension (e.g. `.rune-graph-group--base` uses a heavier
-   * `0 4px 12px / 0.12` outer shadow because it sits behind its
-   * children, not beside them) — those keep their own rules and
-   * note the divergence inline. The point of this utility is the
-   * shared CONCEPT, not zero-byte minification.
-   *
-   * Tokens used:
-   *   --radius-lg (8px → derived; 12px feels right for the canvas
-   *                language and matches existing .rune-node / .dv-groupview)
-   *   --border    (1px hairline using the design-system border colour)
-   *   --card      (surface-3 in the Daikon palette)
-   * The shadow stays as literal rgba because it's a depth cue, not a
-   * brand colour — keeping it as a token would imply theming, but a
-   * card shadow at 0.08 / 0.10 reads the same in every theme. */
+  /* Canvas nodes, expression statements and workflow nodes share an
+   * elevated surface. Each theme supplies the medium shadow. */
   .studio-card {
     border-radius: var(--radius-lg, 12px);
     border: 1px solid var(--border, oklch(1 0 0 / 0.06));
     background: var(--card, var(--background));
-    box-shadow:
-      0 1px 2px oklch(0 0 0 / 0.08),
-      0 2px 6px oklch(0 0 0 / 0.1);
+    box-shadow: var(--shadow-md);
   }
 }

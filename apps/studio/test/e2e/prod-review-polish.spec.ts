@@ -47,24 +47,28 @@ test('Source uses Transit Code Book and enables contextual shaping', async ({ pa
   const metrics = await content.evaluate(async (el) => {
     const style = getComputedStyle(el);
     const face = `${style.fontWeight} ${style.fontSize} "Daikonic Transit Code"`;
+    const assignment = 'x := y';
     const [upright, italic] = await Promise.all([
-      document.fonts.load(face, '::'),
+      document.fonts.load(face, assignment),
       document.fonts.load(`italic ${face}`, 'ff')
     ]);
     const sample = document.createElement('span');
     sample.style.cssText = 'position: absolute; visibility: hidden; white-space: pre';
     sample.style.font = face;
     sample.style.fontVariantLigatures = style.fontVariantLigatures;
-    sample.textContent = '::';
+    sample.textContent = assignment;
     document.body.append(sample);
     try {
       const shaped = sample.getBoundingClientRect().width;
-      sample.style.fontVariantLigatures = 'none';
+      sample.style.fontVariantLigatures = 'common-ligatures no-contextual';
+      const unshaped = sample.getBoundingClientRect().width;
+      sample.textContent = 'x';
       return {
         upright: upright.some((font) => font.style === 'normal' && font.status === 'loaded'),
         italic: italic.some((font) => font.style === 'italic' && font.status === 'loaded'),
         shaped,
-        unshaped: sample.getBoundingClientRect().width
+        unshaped,
+        cellWidth: sample.getBoundingClientRect().width
       };
     } finally {
       sample.remove();
@@ -72,8 +76,8 @@ test('Source uses Transit Code Book and enables contextual shaping', async ({ pa
   });
   expect(metrics.upright).toBe(true);
   expect(metrics.italic).toBe(true);
-  // This release renders contextual scope punctuation in one cell.
-  expect(metrics.shaped).toBeCloseTo(metrics.unshaped / 2, 1);
+  // Transit Code compacts a spaced assignment by one cell with contextual shaping.
+  expect(metrics.shaped).toBeCloseTo(metrics.unshaped - metrics.cellWidth, 1);
 });
 
 for (const width of [1024, 800])

@@ -38,6 +38,7 @@
   padding: 0;
   border: 0;
   background: transparent;
+  box-shadow: none;
 }
 .preview-result__raw > summary {
   min-height: var(--space-6);
@@ -74,6 +75,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: color-mix(in oklch, var(--background) 36%, var(--card));
+  box-shadow: var(--shadow-sm);
 }
 :is(.preview-object, .preview-collection)[data-alternate-surface] {
   background: color-mix(in oklch, var(--accent) 22%, var(--card));
@@ -81,6 +83,7 @@
 :is(.preview-object, .preview-collection)[data-empty] {
   gap: 0;
   background: transparent;
+  box-shadow: none;
 }
 .preview-object__disclosure {
   display: flex;

@@ -120,6 +120,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--card);
+  box-shadow: var(--shadow-md);
   overflow: hidden;
 }
 

@@ -79,13 +79,35 @@ test('managed Modify persists one map and drives curated caller execution and re
   const inspector = page.getByRole('button', { name: 'Inspector', exact: true });
   if ((await inspector.getAttribute('aria-pressed')) !== 'true') await inspector.click({ timeout: 5000 });
   const title = page.locator('[data-pane="inspector"] [data-slot="type-header"]');
+  const readonlyImplementation = page.locator('[data-pane="inspector"]').getByRole('region', {
+    name: 'Function implementation'
+  });
+  await expect(readonlyImplementation.locator('.cm-content')).toBeVisible();
+  const showInspectorExpression = readonlyImplementation.getByRole('button', { name: 'Show expression editor' });
+  await showInspectorExpression.click();
+  await expect(readonlyImplementation.getByTestId('inline-expression-builder')).toBeVisible();
+  await expect(readonlyImplementation.locator('.cm-content')).toBeHidden();
+  await readonlyImplementation.getByRole('button', { name: 'Open in Compose' }).click();
+  const composer = page.getByTestId('function-composer');
+  const composeImplementation = composer.getByRole('region', { name: 'Function implementation' });
+  await expect(composeImplementation.locator('.cm-content')).toBeVisible();
+  await expect(composeImplementation.locator('.cm-content')).toHaveAttribute('aria-readonly', 'true');
+  const showComposeExpression = composeImplementation.getByRole('button', { name: 'Show expression editor' });
+  await showComposeExpression.click();
+  const expression = composeImplementation.getByTestId('inline-expression-builder');
+  await expect(expression).toBeVisible();
+  await expect(expression).toContainText('amount');
+  await expect(composeImplementation.getByRole('button', { name: /^Remove / })).toHaveCount(0);
+  await composeImplementation.getByRole('button', { name: 'Hide expression editor' }).click();
+  await expect(composeImplementation.locator('.cm-content')).toBeVisible();
+  await page.getByTestId('rail-explore').click();
   await title.getByRole('button', { name: 'Modify local copy' }).click();
   const dialog = page.getByRole('dialog', { name: 'Modify Compute', exact: true });
   await expect(dialog.getByLabel('Local namespace')).toHaveValue('example.functions');
   await expect(dialog.getByLabel('Local namespace')).toHaveAttribute('readonly');
   await dialog.getByRole('button', { name: 'Create local copy', exact: true }).click();
   await expect(dialog).not.toBeVisible({ timeout: 30000 });
-  const editor = page.getByTestId('implementation-editor').locator('.cm-content');
+  const editor = readonlyImplementation.getByTestId('implementation-editor').locator('.cm-content');
   await expect(title.getByText('example.functions', { exact: true })).toBeVisible();
   await expect(editor).toHaveAttribute('contenteditable', 'true');
   await expect(title.getByText('Reference Only', { exact: true })).toHaveCount(0);

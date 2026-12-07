@@ -234,7 +234,6 @@ export const FileLoader = withInstrumentation(
           <input
             ref={dirInputRef}
             type="file"
-            // @ts-expect-error webkitdirectory is not in the type defs
             webkitdirectory=""
             aria-label="Choose a folder of .rosetta files"
             onChange={handleFileInput}

@@ -28,7 +28,7 @@ const surfaceVars = {
     'linear-gradient(180deg, color-mix(in srgb, var(--muted) 88%, transparent), color-mix(in srgb, var(--background) 76%, transparent))',
   '--chiclet-fg': 'color-mix(in srgb, var(--muted-foreground) 92%, white 8%)',
   '--chiclet-border': 'color-mix(in srgb, var(--border) 86%, transparent)',
-  '--chiclet-shadow': 'inset 0 1px 0 color-mix(in srgb, white 9%, transparent)'
+  '--chiclet-shadow': 'inset 0 1px 0 color-mix(in srgb, white 9%, transparent), var(--shadow-sm)'
 } as React.CSSProperties;
 
 export function NumberChiclet({ className, style, ...props }: React.ComponentProps<'span'>) {

@@ -135,15 +135,7 @@ html {
 
   .studio-app .studio-chrome-button {
     border-color: color-mix(in srgb, var(--border) 70%, transparent);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.05),
-      0 0 0 1px rgba(8, 12, 22, 0.08);
-  }
-
-  .studio-app .studio-chrome-button:not(:disabled):hover {
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.08),
-      0 8px 18px rgba(2, 6, 23, 0.18);
+    box-shadow: var(--shadow-sm);
   }
 
   .studio-app .glass-toolbar {
@@ -232,9 +224,7 @@ html {
     border: var(--hairline) solid color-mix(in srgb, var(--border) 80%, transparent);
     border-radius: var(--radius-full);
     overflow: hidden;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.04),
-      0 1px 3px rgba(0, 0, 0, 0.15);
+    box-shadow: var(--shadow-sm);
   }
 
   .studio-app .studio-paneswitch__seg {
@@ -503,9 +493,7 @@ html {
     color: var(--foreground);
     font-size: var(--text-xs);
     cursor: pointer;
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, white 9%, transparent),
-      0 8px 24px -18px color-mix(in srgb, var(--foreground) 24%, transparent);
+    box-shadow: var(--shadow-sm);
     transition:
       background 0.15s ease,
       border-color 0.15s ease,
@@ -521,9 +509,6 @@ html {
         color-mix(in srgb, var(--accent) 48%, transparent)
       );
     border-color: color-mix(in srgb, var(--ring) 35%, var(--border));
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, white 12%, transparent),
-      0 14px 30px -18px color-mix(in srgb, var(--primary) 32%, transparent);
   }
 
   /* :focus-visible ring covered by the global baseline in
@@ -636,17 +621,12 @@ html {
     background: var(--primary);
     color: var(--primary-foreground);
     cursor: pointer;
-    box-shadow:
-      0 0 0 0.5px color-mix(in oklch, var(--primary), transparent 60%),
-      0 6px 18px -6px color-mix(in oklch, var(--primary), transparent 50%);
+    box-shadow: var(--shadow-sm);
     transition: filter 0.15s ease, transform 0.05s ease, box-shadow 0.15s ease;
   }
 
   .studio-app .studio-topbar__import:hover {
     filter: brightness(1.1);
-    box-shadow:
-      0 0 0 0.5px color-mix(in oklch, var(--primary), transparent 50%),
-      0 8px 22px -6px color-mix(in oklch, var(--primary), transparent 35%);
   }
 
   /* :focus-visible ring covered by the global baseline. */
@@ -1341,6 +1321,7 @@ html {
   background: color-mix(in oklch, var(--accent) 16%, var(--card) 84%);
   color: color-mix(in srgb, var(--foreground) 72%, transparent);
   border: var(--hairline) solid color-mix(in srgb, var(--border) 78%, transparent);
+  box-shadow: var(--shadow-sm);
 }
 
 .studio-source-meta__path {
@@ -1647,8 +1628,8 @@ html {
   --xy-node-color: var(--card-foreground);
   --xy-node-border: var(--hairline) solid var(--border);
   --xy-node-border-radius: var(--radius-lg);
-  --xy-node-boxshadow-hover: 0 0 0 var(--hairline) var(--primary);
-  --xy-node-boxshadow-selected: 0 0 0 var(--hairline) var(--primary);
+  --xy-node-boxshadow-hover: 0 0 0 var(--hairline) var(--primary), var(--shadow-md);
+  --xy-node-boxshadow-selected: var(--xy-node-boxshadow-hover);
   --xy-edge-stroke: var(--muted-foreground);
   --xy-edge-stroke-selected: var(--primary);
 }
@@ -1905,7 +1886,7 @@ html[data-theme="light"] .preview-panel__editor {
   border: var(--hairline) solid color-mix(in srgb, var(--border) 82%, transparent);
   border-radius: 0.875rem;
   background: color-mix(in srgb, var(--card) 74%, transparent);
-  box-shadow: 0 1px 2px color-mix(in srgb, black 18%, transparent);
+  box-shadow: var(--shadow-sm);
 }
 
 .preview-panel__sample-output {
@@ -1980,7 +1961,7 @@ html[data-theme="light"] .preview-panel__editor {
     );
   color: var(--kind-color, var(--muted-foreground));
   border: var(--hairline) solid color-mix(in oklch, var(--kind-color, var(--border)) 42%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 10%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 10%, transparent), var(--shadow-sm);
 }
 
 .studio-app .kind-chip__dot {
@@ -2486,6 +2467,45 @@ html[data-theme="light"] .preview-panel__editor {
 .expression-code-editor .cm-scroller {
   min-height: calc(4lh + 2 * var(--space-2));
   max-height: var(--expression-editor-max-height, min(50dvh, 24rem));
+}
+
+/* Compose fills its docked pane. Embedded expression editors retain content sizing. */
+.expression-workspace--bounded,
+.expression-workspace__inline,
+.expression-workspace--bounded .generated-expression-view,
+.expression-workspace__rune {
+  min-height: 0;
+  flex: 1;
+}
+
+.expression-workspace--bounded {
+  --expression-editor-max-height: none;
+
+  overflow: auto;
+}
+
+.expression-workspace__inline {
+  display: flex;
+  flex-direction: column;
+}
+
+.expression-workspace__rows {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+
+.expression-workspace--bounded :is(.expression-workspace__rune, .generated-expression-view) .expression-code-editor {
+  min-height: 0;
+  flex: 1;
+}
+
+.expression-workspace--bounded :is(.expression-workspace__rune, .generated-expression-view) :is(.studio-source-editor, .cm-editor) {
+  height: 100%;
+}
+
+.expression-workspace--bounded :is(.expression-workspace__rune, .generated-expression-view) .cm-scroller {
+  min-height: 0;
 }
 
 .preview-panel__body :is(label, legend, input, select, textarea, button) {

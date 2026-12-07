@@ -27,10 +27,10 @@
     "isomorphic-git": "^1.44.4"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "isomorphic-git": "^1.44.18",
+    "@types/node": "^26.6.11",
+    "isomorphic-git": "^1.44.20",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"

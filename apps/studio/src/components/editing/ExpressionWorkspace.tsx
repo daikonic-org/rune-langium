@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Pradeep Mouli
 
-import { useEffect, useState, useRef, useId } from 'react';
+import { useEffect, useState, useRef, useId, useMemo } from 'react';
 import type { EditorView } from '@codemirror/view';
 import type { ReactNode } from 'react';
 import { useLatestRef, type ExpressionEditorSlotProps, type FunctionScope } from '@rune-langium/visual-editor';
@@ -42,7 +42,7 @@ import { setExpressionHighlight } from '../../lang/source-navigation-highlight.j
 import { compositionExpressionEdit } from '../../services/composition-edit.js';
 import { InlineExpressionRows } from './InlineExpressionRows.js';
 
-// Condition editors in the same readonly file share its coordinate parse.
+// Expression views in the same read-only file share its coordinate parse.
 // Immutable file snapshots are weak keys, so changing source replaces the entry
 // and unmounted files do not remain retained by this cache.
 const originalSourceParses = new WeakMap<WorkspaceFile, ReturnType<typeof parseFile>>();
@@ -65,7 +65,7 @@ export interface ExpressionWorkspaceProps {
   onContentChange(path: string, fullSource: string): void;
   onOpenSource(): void;
   onOpenComposer?(target?: ExpressionAddress): void;
-  inlineRune?: { content: ReactNode; hidden: boolean; onHiddenChange(hidden: boolean): void };
+  inlineRune?: { content: ReactNode; footer?: ReactNode; hidden: boolean; onHiddenChange(hidden: boolean): void };
   inlineCondition?: boolean;
   onEditingChange?: ExpressionEditorSlotProps['onEditingChange'];
   onRuneView?(view: EditorView): void;
@@ -115,9 +115,11 @@ export const ExpressionWorkspace = withInstrumentation(
     const dependenciesRef = useLatestRef(dependencySnapshot);
     const [binding, setBinding] = useState<DocumentBinding | null>(null);
     const [expanded, setExpanded] = useState(false);
-    const [conditionRaw, setConditionRaw] = useState(false);
-    const raw = inlineRune?.hidden ?? conditionRaw;
-    const setRaw = inlineRune?.onHiddenChange ?? setConditionRaw;
+    const [rawPreference, setRawPreference] = useState<boolean>();
+    const expressionReadOnly = readOnly || Boolean(file?.readOnly || file?.refOnly);
+    const raw = inlineRune?.hidden ?? rawPreference ?? expressionReadOnly;
+    const setRaw = inlineRune?.onHiddenChange ?? setRawPreference;
+    const alternateRuneViews = Boolean(inlineRune || expressionReadOnly);
     const [conditionDraft, setConditionDraft] = useState<ConditionSnapshot & { text: string }>();
     const [conditionScope, setConditionScope] = useState<FunctionScope>();
     const [conditionTyping, setConditionTyping] = useState<ConditionSnapshot>();
@@ -172,19 +174,19 @@ export const ExpressionWorkspace = withInstrumentation(
         cancelled = true;
       };
     }, [file?.path, file?.content, file?.sourceLoaded, file?.readOnly, file?.refOnly]);
+    const originalSource = Boolean(file?.readOnly || file?.refOnly);
+    const owner = useMemo(() => {
+      const model = originalSource ? sourceParse?.model : parseCurrent ? parsed?.model : undefined;
+      return model
+        ? findExpressionOwner(model, { name: nameFromNodeId(nodeId), kind: kindFromNodeId(nodeId) })
+        : originalSource && readOnly
+          ? sourceOwner
+          : undefined;
+    }, [originalSource, sourceParse?.model, parseCurrent, parsed?.model, nodeId, readOnly, sourceOwner]);
     const regionKey = target ? `${target.kind}:${target.index}` : 'implementation';
     useEffect(() => {
       if (!file || file.sourceLoaded === false) return;
-      const originalSource = file.readOnly || file.refOnly;
       if (originalSource && (sourceParse?.filePath !== file.path || sourceParse.source !== file.content)) return;
-      const owner =
-        originalSource && sourceParse
-          ? findExpressionOwner(sourceParse.model, { name: nameFromNodeId(nodeId), kind: kindFromNodeId(nodeId) })
-          : parsed && parseCurrent
-            ? findExpressionOwner(parsed.model, { name: nameFromNodeId(nodeId), kind: kindFromNodeId(nodeId) })
-            : readOnly && (file.readOnly || file.refOnly)
-              ? sourceOwner
-              : undefined;
       if (!owner || (owner.$type !== 'RosettaFunction' && owner.$type !== 'Data')) {
         if (parseCurrent) {
           setBinding(null);
@@ -218,21 +220,11 @@ export const ExpressionWorkspace = withInstrumentation(
       } catch (error) {
         setCoordinateError(error instanceof Error ? error.message : String(error));
       }
-    }, [
-      file,
-      parsed,
-      sourceParse,
-      parseCurrent,
-      sourceOwner,
-      readOnly,
-      nodeId,
-      documents,
-      target?.kind,
-      target?.index
-    ]);
+    }, [file, sourceParse, parseCurrent, originalSource, owner, nodeId, documents, target?.kind, target?.index]);
     const originalSourceCurrent =
-      !(file?.readOnly || file?.refOnly) ||
-      (file.sourceLoaded !== false &&
+      !originalSource ||
+      (file &&
+        file.sourceLoaded !== false &&
         sourceParse?.filePath === file.path &&
         sourceParse.source === file.content &&
         binding?.source === file.content);
@@ -315,10 +307,15 @@ export const ExpressionWorkspace = withInstrumentation(
       return applyExpressionDocumentEdit(documents, view, edit);
     };
     const condition = (() => {
-      if (!inlineCondition || !target || !active || !parsed || !parseCurrent || active.source !== parsed.source)
+      if (
+        !inlineCondition ||
+        !target ||
+        !active ||
+        !owner ||
+        (!originalSource && (!parseCurrent || active.source !== parsed?.source))
+      )
         return undefined;
-      const owner = findExpressionOwner(parsed.model, { name: nameFromNodeId(nodeId), kind: kindFromNodeId(nodeId) });
-      return owner && getExpressionRows(owner).find((row) => row.kind === target.kind && row.index === target.index);
+      return getExpressionRows(owner).find((row) => row.kind === target.kind && row.index === target.index);
     })();
     useEffect(() => {
       if (!inlineCondition || !condition || !loadScope) return;
@@ -342,9 +339,7 @@ export const ExpressionWorkspace = withInstrumentation(
     const conditionStale =
       displayedCondition?.binding.revision !== currentCondition?.binding.revision ||
       displayedCondition?.dependencies !== currentCondition?.dependencies;
-    const conditionEditable = Boolean(
-      currentCondition && !conditionStale && !active?.readOnly && !readOnly && !file?.readOnly
-    );
+    const conditionEditable = Boolean(currentCondition && !conditionStale && !active?.readOnly && !expressionReadOnly);
     const conditionMessage =
       conditionError ?? (conditionDraft && !conditionTyping && conditionStale ? staleConditionMessage : undefined);
     const conditionEditor = displayedCondition && file && (
@@ -360,6 +355,7 @@ export const ExpressionWorkspace = withInstrumentation(
         draft={conditionDraft && { region: conditionDraft.row.region, text: conditionDraft.text }}
         pending={false}
         editable={conditionEditable}
+        readOnly={expressionReadOnly}
         invalid={Boolean(conditionDraft && parseExpression(conditionDraft.text).hasErrors)}
         showStatement={false}
         onEditingChange={(editing) => setConditionTyping(editing ? displayedCondition : undefined)}
@@ -396,8 +392,22 @@ export const ExpressionWorkspace = withInstrumentation(
         }
       />
     );
-    const inlineContent = inlineRune?.content ?? (inlineCondition ? conditionEditor : undefined);
-    const inlineVisible = language === 'rune' && (!inlineRune || !raw);
+    const readOnlyRows =
+      expressionReadOnly && !inlineRune && !target && owner?.$type === 'RosettaFunction' && active && file
+        ? getExpressionRows(owner)
+        : undefined;
+    const readOnlyEditor =
+      readOnlyRows?.length && active && file ? (
+        <InlineExpressionRows
+          session={{ binding: active, documents, file, files: dependencySnapshot ?? [file] }}
+          rows={readOnlyRows}
+          editable={false}
+          readOnly
+          pending={false}
+        />
+      ) : undefined;
+    const inlineContent = inlineRune?.content ?? (inlineCondition ? conditionEditor : readOnlyEditor);
+    const inlineVisible = language === 'rune' && (!alternateRuneViews || !raw);
     const hoverRune =
       onRuneHover ??
       (inlineCondition
@@ -437,7 +447,7 @@ export const ExpressionWorkspace = withInstrumentation(
       <section
         id={editorId}
         data-expanded={expanded}
-        className="expression-workspace flex shrink-0 flex-col gap-1"
+        className={`expression-workspace flex flex-col gap-1 ${inlineRune ? 'expression-workspace--bounded' : 'shrink-0'}`}
         aria-label={target ? 'Condition expression' : 'Function implementation'}
       >
         <div className="flex min-h-6 shrink-0 flex-wrap items-center justify-between gap-1">
@@ -472,11 +482,11 @@ export const ExpressionWorkspace = withInstrumentation(
               <Button
                 size="xs"
                 variant="ghost"
-                aria-expanded={inlineRune ? !raw : raw}
-                aria-controls={inlineRune ? editorId + '-inline' : undefined}
+                aria-expanded={alternateRuneViews ? !raw : raw}
+                aria-controls={alternateRuneViews ? editorId + '-inline' : undefined}
                 onClick={() => setRaw(!raw)}
               >
-                {inlineRune
+                {alternateRuneViews
                   ? raw
                     ? 'Show expression editor'
                     : 'Hide expression editor'
@@ -521,7 +531,11 @@ export const ExpressionWorkspace = withInstrumentation(
         </div>
         <div
           aria-hidden={language !== 'rune' || Boolean(inlineContent && !raw)}
-          className={language === 'rune' && (!inlineContent || raw) ? 'flex shrink-0 flex-col' : 'hidden'}
+          className={
+            language === 'rune' && (!inlineContent || raw)
+              ? `flex flex-col ${inlineRune ? 'expression-workspace__rune' : 'shrink-0'}`
+              : 'hidden'
+          }
           onMouseMove={
             hoverRune
               ? (event) => hoverRune(viewRef.current?.posAtCoords({ x: event.clientX, y: event.clientY }) ?? undefined)
@@ -536,7 +550,7 @@ export const ExpressionWorkspace = withInstrumentation(
           )}
           {displayed && file ? (
             <RuneRegionEditor
-              binding={{ ...displayed, readOnly: !active || readOnly || Boolean(file.readOnly) || displayed.readOnly }}
+              binding={{ ...displayed, readOnly: !active || expressionReadOnly || displayed.readOnly }}
               path={file.path}
               source={file.content}
               onContentChange={(path, source) => {
@@ -563,8 +577,20 @@ export const ExpressionWorkspace = withInstrumentation(
           )}
         </div>
         {inlineContent && (
-          <div id={editorId + '-inline'} hidden={!inlineVisible}>
-            {inlineContent}
+          <div
+            id={editorId + '-inline'}
+            className={inlineRune && inlineVisible ? 'expression-workspace__inline' : undefined}
+            hidden={!inlineVisible}
+          >
+            {(!expressionReadOnly || inlineVisible) &&
+              (inlineRune ? (
+                <>
+                  <div className="studio-scroll expression-workspace__rows">{inlineContent}</div>
+                  {inlineRune.footer}
+                </>
+              ) : (
+                inlineContent
+              ))}
           </div>
         )}
         {language !== 'rune' && !originalSourceCurrent && (

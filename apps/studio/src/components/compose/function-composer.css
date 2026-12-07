@@ -83,9 +83,6 @@
 .function-composer__side :is([draggable="true"], [draggable="true"] button:not(:disabled)):active {
   cursor: grabbing;
 }
-.function-composer__palette {
-  container: compose-palette / size;
-}
 .function-composer__primitive-tray {
   flex-shrink: 0;
   margin-block-start: auto;
@@ -126,62 +123,36 @@
 .composition-node[data-selected='true'] .composition-node__icon {
   color: var(--primary);
 }
-/* Embed the compact variant of the shared namespace explorer. */
-.function-composer__functions {
+.function-composer__functions, .function-composer__library {
+  display: flex;
   min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+/* The palette body scrolls when the tree and Primitives cannot both fit. */
+.function-composer__functions {
+  min-block-size: 9rem;
+  overflow: auto;
+}
+.function-composer__functions > :not(.function-composer__library) {
   flex-shrink: 0;
 }
-
-@container compose-palette (block-size >= 34rem) {
-  .function-composer__functions {
-    min-block-size: 0;
-    flex: 1;
-    overflow: auto;
-  }
+.function-composer__library {
+  min-block-size: 8rem;
 }
-
-/* Keep the compact tree at HD; grow it when the palette has room above Primitives. */
-@container compose-palette (block-size >= 40rem) {
-  .function-composer__functions {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .function-composer__functions > :not(.function-composer__library) {
-    flex-shrink: 0;
-  }
-
-  .function-composer__library {
-    display: flex;
-    min-block-size: 8rem;
-    flex: 1;
-    flex-direction: column;
-  }
-
-  .function-composer__library .function-composer__catalog {
-    display: flex;
-    max-block-size: none;
-    flex: 1;
-    flex-direction: column;
-  }
-
-  .function-composer__catalog > div {
-    flex: 1;
-  }
-}
-
 .function-composer__functions h2 {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 .function-composer__catalog {
-  max-height: clamp(168px, 32vh, 288px);
-  min-height: 0;
+  min-block-size: 0;
+  flex: 1;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
+
 .function-composer__suggestions {
   display: flex;
   flex-wrap: wrap;
@@ -196,13 +167,24 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.function-composer__source, .function-composer__source > div {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
 .function-composer__source {
-  overflow: auto;
+  overflow: hidden;
+}
+.function-composer__source .expression-workspace--bounded {
   padding: var(--space-3);
 }
 .function-composer__empty {
   display: flex;
   height: 100%;
+  min-height: 0;
+  flex: 1;
   align-items: center;
   justify-content: center;
   flex-direction: column;
@@ -279,10 +261,6 @@
 }
 .function-composer__graph, .function-composer__empty {
   background: var(--canvas-background);
-}
-.function-composer__source, .function-composer__empty {
-  min-height: 0;
-  flex: 1;
 }
 .composition-node__heading, .composition-node__argument-label {
   display: flex;
@@ -410,7 +388,7 @@
   container: composition-variables / inline-size;
   z-index: 5;
   min-width: 0;
-  max-height: 160px;
+  max-height: min(160px, 45%);
   flex-shrink: 0;
   overflow: auto;
   border-top: 1px solid var(--border);
@@ -425,8 +403,9 @@
   gap: var(--space-2);
 }
 .composition-variables__header > input {
-  max-width: 180px;
-  margin-left: auto;
+  min-width: 10ch;
+  width: auto;
+  flex: 1;
 }
 .composition-variables > p {
   margin: var(--space-1) 0 var(--space-2);
@@ -499,6 +478,7 @@
   background: var(--accent);
 }
 .composition-variable-tag:focus-visible, .composition-node__bound-value:focus-visible, .composition-node__port-action:focus-visible {
+  box-shadow: var(--shadow-sm);
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }

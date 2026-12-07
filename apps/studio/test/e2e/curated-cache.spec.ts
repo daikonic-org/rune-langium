@@ -41,11 +41,14 @@ async function load(page: Page) {
     async ({ namespace, artifactKey }) => {
       const modulePath = '/src/services/workspace.ts';
       const workspace = await import(modulePath);
+      const hydration = new AbortController();
       const result = await workspace.parseWorkspaceViaRouter([], {
         curatedBundles: [{ id: 'cdm', version: 'latest' }],
         hydrateNamespaces: [namespace],
-        requireCuratedHydration: true
+        requireCuratedHydration: true,
+        signal: hydration.signal
       });
+      hydration.abort();
       const linked = await workspace.linkDocument('cdm/example.rosetta');
       const linkedBase = await workspace.linkDocument('cdm/base.rosetta');
       const loadedSource = await workspace.loadCuratedNamespaceSource('cdm', 'latest', namespace, artifactKey);
