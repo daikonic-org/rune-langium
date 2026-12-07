@@ -17,6 +17,10 @@
   container: rune-expression / inline-size;
 }
 
+.rune-inline-expression [data-expression-group] {
+  box-shadow: var(--shadow-sm);
+}
+
 @container rune-expression (inline-size < 24rem) {
   .rune-inline-expression :is([data-expression-group], [data-expression-body]) {
     padding-inline-end: var(--space-1);
@@ -109,13 +113,13 @@
 .rune-flow-node-shell--related .rune-node {
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.04),
-    0 6px 18px oklch(0 0 0 / 0.28);
+    var(--shadow-md);
 }
 
 .rune-flow-node-shell--focus .rune-node {
   box-shadow:
     0 0 0 1px color-mix(in oklch, var(--ring) 45%, transparent),
-    0 8px 20px oklch(0 0 0 / 0.34);
+    var(--shadow-md);
 }
 
 .rune-graph-group-shell {
@@ -137,9 +141,7 @@
    *     identity color — signals "grouping" instead of "scope".
    *   - Gradient: very faint neutral tint (5% → 2% of --muted-foreground)
    *     instead of base's yellow tint. Quiet depth without claiming identity.
-   *   - Shadow: two-tier but lighter (.05 / .08 vs base's .08 / .12)
-   *     so the cluster floats below base containers in the visual
-   *     hierarchy when both appear in the same canvas.
+   *   - Small shadow keeps clusters visually below cards.
    *
    * If the visual grammar drifts here again, re-read audit item #8:
    * cluster ≠ container. The shared dotted-border idiom is the
@@ -156,9 +158,7 @@
       color-mix(in oklch, var(--muted-foreground) 5%, transparent) 0%,
       color-mix(in oklch, var(--muted-foreground) 2%, transparent) 100%
     );
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.05),
-    0 2px 6px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-sm);
 }
 
 .rune-graph-group__header {
@@ -193,13 +193,7 @@
 /* ── Node base ────────────────────────────────────────────────── */
 
 .rune-node {
-  /* Elevated card chrome — the radius / border / background / two-tier
-   * shadow combo is the shared `.studio-card` idiom defined in
-   * design-system/theme.css. Declarations are echoed here (rather than
-   * adding the className in JSX, which is out of scope for this CSS-
-   * only pass) so the rule remains self-contained.
-   *
-   * Node radius is --radius-lg (8px) to match the reference `.rs-gnode`
+  /* Node radius is --radius-lg (8px) to match the reference `.rs-gnode`
    * (--rs-r-md / 8px). Containers + panels keep --radius-xl (12px) so the
    * nesting reads outer-more-rounded-than-inner. (Earlier 12px on a
    * "rounded-xl reads modern" rationale; aligned down to the handoff.) */
@@ -215,12 +209,7 @@
   font-size: var(--text-sm);
   min-width: 200px;
   color: var(--color-node-text);
-  /* Two-tier soft shadow — close inner anchors the card to the canvas, wider
-   * outer gives quiet float. Reads as depth without being heavy. SSoT:
-   * `.studio-card` in design-system/theme.css. */
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.08),
-    0 2px 6px rgba(0, 0, 0, 0.10);
+  box-shadow: var(--shadow-md);
   /* UX rec #3: --motion-default (240ms ease-out) reads as motion (the
      150ms previous value was too fast to register). background-color
      added so the selection ramp animates cleanly. */
@@ -250,13 +239,13 @@
 .rune-node:hover {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 6px 16px oklch(0 0 0 / 0.18);
+    var(--shadow-md);
 }
 
 .react-flow__node.dragging .rune-node {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 4px 12px oklch(0 0 0 / 0.18);
+    var(--shadow-md);
   transition: none;
 }
 
@@ -322,6 +311,7 @@ button.rune-enum-disclosure {
   padding: 0 var(--rune-chip-padding-x);
   margin: 0;
   border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
   font-weight: var(--font-weight-medium);
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -954,16 +944,13 @@ button[data-navigable]:focus-visible {
    node without having to parse multiple competing channels. */
 .rune-node-selected {
   border-color: var(--node-accent);
-  /* Inset accent ring IS the selection identity; the outer drop just lifts it.
-   * Softened (was 0 8px 24px / 0.35) so selection sits cohesively above the
-   * lighter hover (0 6px 16px / 0.18) without the heavy glassy glow. */
   box-shadow:
     inset 0 0 0 1px var(--node-accent),
-    0 6px 18px oklch(0 0 0 / 0.28);
+    var(--shadow-md);
 }
 
 .rune-node-search-match {
-  box-shadow: 0 0 0 2px var(--color-warning);
+  box-shadow: 0 0 0 2px var(--color-warning), var(--shadow-md);
 }
 
 .rune-node-dimmed {
@@ -1156,8 +1143,12 @@ button[data-navigable]:focus-visible {
   border: var(--hairline) solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--card);
+  box-shadow: var(--shadow-md);
 }
 
+.rune-structure-card :is(.rune-structure-member__child, .rune-structure-derived) > .rune-structure-card {
+  box-shadow: var(--shadow-sm);
+}
 
 .rune-structure-card[data-kind='choice'] {
   --structure-kind: var(--color-choice-text);
@@ -1218,6 +1209,7 @@ button[data-navigable]:focus-visible {
   padding: calc(var(--space-1) / 2) var(--space-1);
   border: var(--hairline) solid color-mix(in oklch, var(--structure-kind) 40%, transparent);
   border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
 }
 
 .rune-structure-card__loading {

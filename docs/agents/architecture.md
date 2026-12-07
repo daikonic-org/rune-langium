@@ -301,6 +301,11 @@ acknowledgement; superseded generations are discarded.
 ## Studio Runtime
 
 Hosted database preparation is a separate asynchronous port. Example query code
+Studio uses the theme's medium shadow for dock panels, Structure roots,
+and cards on the Compose and Prototype canvases. Expanded Structure
+branches, other nested cards, pills, and surfaced buttons use the small
+shadow. Focused fields add it alongside their keyboard focus ring.
+
 uses ordinary Drizzle/SQLite with a host-supplied connection; it does not call a
 Rune-branded data service. Studio's authenticated Pages gateway uses a private
 service binding to the CDM example's `DatabaseExecution` entrypoint. That host
@@ -1539,6 +1544,9 @@ Source edits retain comments and respect the implementation boundary. Staging
 statement removal focuses Discard, which returns focus to the removal control.
 List items with visible nested rows start a continuation line. Single-field
 constructors show the authored member label inline. Multi-field constructors use
+Source statement cards share the Canvas and Prototype card surface. Read-only
+declarations open in Rune text and can switch to the structured view for
+inspection. Function metadata and canvas availability use the shared disclosure.
 named rows. A call's name reveals its linked parameter labels on demand. Missing arguments are
 inserted at the call's own closing delimiter. Canvas and Source share
 selection through composition steps and their source ranges, including the Rune

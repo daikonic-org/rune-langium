@@ -496,7 +496,7 @@ function InlinePicker({
 const groupSurfaces = ['bg-background', 'bg-card/60', 'bg-card'] as const;
 const switchRowInset = 'border ps-1';
 const associativeOperators = new Set(['and', 'or', '+', '*']);
-const expressionControl = 'h-auto min-h-6 overflow-hidden rounded px-1.5 font-code text-xs font-book';
+const expressionControl = 'h-auto min-h-6 overflow-hidden rounded px-1.5 font-code text-xs font-book shadow-sm';
 const branchSlots = new Map([
   ['if', { label: 'Add condition', hint: 'Condition' }],
   ['ifthen', { label: 'Add then value', hint: 'Value' }],
@@ -832,7 +832,7 @@ export function InlineExpressionBuilder({
   };
   const renderSlot = (slot: SlotControl, kind: 'operand' | 'statement' | 'operator' = 'operand') => {
     const statement = kind === 'statement';
-    if (readOnly && !slot.reference)
+    if (readOnly && (!slot.reference || !onInspectReference))
       return <span className="whitespace-pre-wrap wrap-anywhere">{slot.content ?? syntaxSlice(slot.range)}</span>;
     const acceptsOperator = !readOnly && !editing && kind !== 'operator';
     const from = 'root' in sourceTarget ? sourceTarget.root.from : undefined;
@@ -1077,7 +1077,7 @@ export function InlineExpressionBuilder({
         data-expression-group-depth={grouping ? groupDepth : undefined}
         className={
           grouping
-            ? 'relative inline-flex min-h-7 min-w-0 max-w-full flex-wrap items-baseline gap-1 rounded border border-border py-0.5 ps-1 ' +
+            ? 'relative inline-flex min-h-7 min-w-0 max-w-full flex-wrap items-baseline gap-1 rounded-md border border-border py-0.5 ps-1.5 ' +
               (canCollapse && !isCollapsed ? 'pe-8 has-[>[data-expression-remove]]:pe-14 ' : '') +
               groupSurfaces[Math.min(groupDepth, groupSurfaces.length - 1)]
             : operandLabel
@@ -1368,7 +1368,7 @@ export function InlineExpressionBuilder({
                       'flex min-w-0 max-w-full flex-wrap items-baseline gap-1' +
                       (switchCase
                         ? ' self-stretch rounded border-border py-0.5 pe-1 ' + switchRowInset
-                        : ' basis-full rounded border border-border py-0.5 ps-2')
+                        : ' basis-full rounded-md border border-border bg-card/40 py-0.5 ps-2')
                     }
                   >
                     {gap}

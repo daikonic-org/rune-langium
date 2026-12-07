@@ -101,6 +101,7 @@ test(`starter validation, fresh workflows and object-only builder at ${width}px`
   await expect(page.getByText(/presentation.*unavailable/i)).toHaveCount(0);
   await execute.click();
   await expect(page.getByTestId('instance-payload-output')).toContainText('1250');
+  await cash.getByRole('button', { name: 'Show all fields', exact: true }).click();
   await cash.getByRole('button', { name: 'Add Dated Value item', exact: true }).click();
   await cash.getByRole('button', { name: 'Open Dated Value 1 details', exact: true }).click();
   const editor = page.getByRole('dialog');

@@ -46,7 +46,7 @@ const buttonVariants = cva(
           // dark surface tone in this theme, making label ≈ background on
           // hover (buttons "disappeared"). Active adds a step past hover so
           // press is visually distinct.
-          'border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground active:bg-accent/70 dark:bg-input/30 dark:border-input dark:hover:bg-input/50 dark:active:bg-input/70',
+          'border bg-background hover:bg-accent hover:text-accent-foreground active:bg-accent/70 dark:bg-input/30 dark:border-input dark:hover:bg-input/50 dark:active:bg-input/70',
         // T054 (014/FR-023, R8) — was `bg-secondary text-secondary-foreground
         // hover:bg-secondary/80` (solid amber), which made empty-state
         // CTAs visually outrank the actual primary button. Now matches
@@ -56,22 +56,22 @@ const buttonVariants = cva(
         // Same fix as `outline`: accent-foreground for readable hover text,
         // plus a distinct pressed step.
         ghost:
-          'hover:bg-accent hover:text-accent-foreground active:bg-accent/70 dark:hover:bg-accent/50 dark:active:bg-accent/70 ' +
-          'aria-pressed:bg-accent aria-pressed:text-accent-foreground data-[active=true]:bg-accent data-[active=true]:text-accent-foreground',
+          'hover:bg-accent hover:text-accent-foreground hover:shadow-sm active:bg-accent/70 dark:hover:bg-accent/50 dark:active:bg-accent/70 ' +
+          'aria-pressed:bg-accent aria-pressed:text-accent-foreground aria-pressed:shadow-sm ' +
+          'data-[active=true]:bg-accent data-[active=true]:text-accent-foreground data-[active=true]:shadow-sm',
         link: 'text-primary underline-offset-4 hover:underline',
         // Translucent frosted-glass treatment for chrome surfaces (toolbar /
         // header). Was the contextual `.glass-toolbar [data-slot=button]`
         // override in studio app.css; promoted to an explicit, opt-in variant.
         // The teal "active" toggle state is driven by `aria-pressed` (the
         // toggle buttons already set it), not by overloading the base variant.
-        // Multi-layer glows live in `--glass-btn-shadow*` tokens (theme.css).
         // Base hover-lift / transition come from the shared CVA base above.
         glass:
-          'border bg-(--glass-btn-bg) border-(--glass-btn-border) text-(--glass-btn-text) shadow-(--glass-btn-shadow) ' +
+          'border bg-(--glass-btn-bg) border-(--glass-btn-border) text-(--glass-btn-text) ' +
           '[backdrop-filter:var(--glass-blur-sm)] [-webkit-backdrop-filter:var(--glass-blur-sm)] ' +
-          'hover:bg-(--glass-btn-bg-hover) hover:border-(--glass-btn-border-hover) hover:text-(--glass-btn-text-hover) hover:shadow-(--glass-btn-shadow-hover) ' +
-          'aria-pressed:bg-(--glass-btn-bg-active) aria-pressed:border-(--glass-btn-border-active) aria-pressed:text-(--glass-btn-text-active) aria-pressed:shadow-(--glass-btn-shadow-active) ' +
-          'aria-pressed:hover:bg-(--glass-btn-bg-active-hover) aria-pressed:hover:border-(--glass-btn-border-active-hover) aria-pressed:hover:text-(--glass-btn-text-active-hover) aria-pressed:hover:shadow-(--glass-btn-shadow-active-hover)'
+          'hover:bg-(--glass-btn-bg-hover) hover:border-(--glass-btn-border-hover) hover:text-(--glass-btn-text-hover) ' +
+          'aria-pressed:bg-(--glass-btn-bg-active) aria-pressed:border-(--glass-btn-border-active) aria-pressed:text-(--glass-btn-text-active) ' +
+          'aria-pressed:hover:bg-(--glass-btn-bg-active-hover) aria-pressed:hover:border-(--glass-btn-border-active-hover) aria-pressed:hover:text-(--glass-btn-text-active-hover)'
       },
       size: {
         default: 'h-7 px-3 py-0 has-[>svg]:px-2.5',
@@ -86,6 +86,9 @@ const buttonVariants = cva(
         'icon-lg': 'size-7'
       }
     },
+    compoundVariants: [
+      { variant: ['default', 'destructive', 'outline', 'secondary', 'glass'], className: 'shadow-sm' }
+    ],
     defaultVariants: {
       variant: 'default',
       size: 'default'

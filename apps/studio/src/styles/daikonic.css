@@ -115,13 +115,6 @@
   border-color: color-mix(in oklch, var(--primary), transparent 68%);
 }
 
-/* ─── Soft brand glow on primary buttons ─── */
-[data-theme='daikonic'] [data-slot='button'][data-variant='default'] {
-  box-shadow:
-    0 0 0 0.5px color-mix(in oklch, var(--primary), transparent 60%),
-    0 6px 18px -6px color-mix(in oklch, var(--primary), transparent 50%);
-}
-
 /* Shared by the application and component-design previews. */
 @layer base {
   /* One Studio profile reaches every perspective and body-portaled overlay. */

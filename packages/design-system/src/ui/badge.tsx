@@ -12,7 +12,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '../utils';
 
-const badgeVariants = cva('inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-medium', {
+const badgeVariants = cva('inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-medium shadow-sm', {
   variants: {
     variant: {
       default: 'bg-primary text-primary-foreground',
