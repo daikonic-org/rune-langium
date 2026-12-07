@@ -84,7 +84,7 @@ interface CuratedLinkRecovery {
   revision: number;
   epoch: number;
   files: Array<{ name: string; content: string }>;
-  options: CuratedParseOptions;
+  options: Omit<CuratedParseOptions, 'signal'>;
   keys: Set<string>;
   pending?: Promise<boolean>;
 }
@@ -1218,13 +1218,15 @@ export const parseWorkspaceViaRouter = withInstrumentation(
         );
       }
 
+      assertCurrentRecovery();
       if (revision === routedParseRevision && cacheEpoch === curatedCacheEpoch) {
         curatedLinkRecovery = {
           revision,
           epoch: cacheEpoch,
           files: capturedFiles,
           options: {
-            ...options,
+            // Deferred linking can outlive the caller that installed the namespace.
+            requireCuratedHydration: options.requireCuratedHydration,
             curatedBundles: options.curatedBundles?.map((bundle) => ({ ...bundle })),
             hydrateNamespaces: options.hydrateNamespaces?.slice()
           },
