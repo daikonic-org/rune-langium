@@ -14,6 +14,7 @@ import { reviewProjectCompatibility } from '@rune-langium/project-runtime';
 import type { ProjectDiagnostic } from '@rune-langium/project-config';
 import { prepareReferenceArtifact } from '../services/reference-artifact-decoder.js';
 import { handleInspectNamespace } from '../services/curated-declaration-models.js';
+import { curatedArtifactIdentity } from '../services/curated-artifact-identity.js';
 import type { DecodedReferenceArtifact } from '@rune-langium/project-runtime/references';
 import { isRecord } from '../services/message-guards.js';
 import {
@@ -41,6 +42,7 @@ import {
   preserveCstText,
   serializeRuneModel,
   hydrateModelDocuments,
+  invalidateProjectResolution,
   readLspModelMetadata,
   relinkModelReferences,
   isRosettaModel,
@@ -739,29 +741,68 @@ const handleLinkDocument = withInstrumentation(
   }
 );
 
+type HydrationDocument = HydrateRequest['documents'][number];
+
+function sameHydrationDocument(previous: HydrationDocument, next: HydrationDocument): boolean {
+  return (
+    previous.uri === next.uri &&
+    previous.serializedModel === next.serializedModel &&
+    previous.bundleId === next.bundleId &&
+    previous.artifactKey === next.artifactKey &&
+    JSON.stringify(previous.references) === JSON.stringify(next.references) &&
+    JSON.stringify(previous.exports) === JSON.stringify(next.exports)
+  );
+}
+
+function addedCuratedDocuments(
+  previous: HydrateRequest['documents'],
+  next: HydrateRequest['documents']
+): HydrationDocument[] | undefined {
+  if (next.length <= previous.length) return;
+  const remaining = new Map(next.map((document) => [URI.parse(document.uri).toString(), document]));
+  if (remaining.size !== next.length) return;
+  for (const document of previous) {
+    const uri = URI.parse(document.uri).toString();
+    const updated = remaining.get(uri);
+    if (!updated || !sameHydrationDocument(document, updated)) return;
+    remaining.delete(uri);
+  }
+  const added = [...remaining.values()];
+  if (
+    added.every(
+      ({ artifactKey, bundleId }) =>
+        artifactKey && bundleId && curatedArtifactIdentity(artifactKey)?.bundleId === bundleId
+    )
+  )
+    return added;
+}
+
 async function handleHydrate(req: HydrateRequest): Promise<HydrateResponse> {
   try {
+    const previous = installedProjectDocuments;
     if (
-      installedProjectDocuments?.length === req.documents.length &&
-      req.documents.every((doc, index) => {
-        const previous = installedProjectDocuments![index]!;
-        return (
-          doc.uri === previous.uri &&
-          doc.serializedModel === previous.serializedModel &&
-          doc.bundleId === previous.bundleId &&
-          doc.artifactKey === previous.artifactKey &&
-          JSON.stringify(doc.references) === JSON.stringify(previous.references) &&
-          JSON.stringify(doc.exports) === JSON.stringify(previous.exports)
-        );
-      })
+      previous?.length === req.documents.length &&
+      req.documents.every((doc, index) => sameHydrationDocument(previous[index]!, doc))
     )
       return { type: 'hydrateResult', id: req.id, ok: true };
-    await resetWorkspace();
+
+    // Published references already have canonical targets. Editable documents
+    // resolve authored names against live scopes, which new exports can change.
+    const added = previous && addedCuratedDocuments(previous, req.documents);
+    const canExtend =
+      added &&
+      invalidArtifactKeys.size === 0 &&
+      activeLangiumDocs.all.every((document) => {
+        const key = deferredArtifactKeys.get(document.uri.toString());
+        return Boolean(key && curatedArtifactIdentity(key));
+      });
+    if (canExtend) invalidateProjectResolution(RuneDsl);
+    else await resetWorkspace();
 
     // Register each document using a single canonical URI for both the deferred-model
     // store and the symbol index, so deferredProvider.getModel() and registerExports()
     // always agree on the key.
-    for (const doc of req.documents) {
+    for (const doc of canExtend ? added : req.documents) {
       const uri = URI.parse(doc.uri);
       if (!doc.bundleId) publishedUserModelUris.add(uri.toString());
       deferredModelJson.set(uri.toString(), doc.serializedModel);

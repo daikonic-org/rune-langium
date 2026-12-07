@@ -59,7 +59,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it('coalesces concurrent deferred-link failures into one refetch and publishes the repaired workspace', async () => {
+it('coalesces deferred-link failures after the completed hydration is aborted', async () => {
   const key = keyFor();
   await curatedArtifactCache.putDocuments(key, [{ ...document(key), serializedModel: '{broken' }]);
   const received = deferredCuratedWorker();
@@ -71,11 +71,14 @@ it('coalesces concurrent deferred-link failures into one refetch and publishes t
   const recovered = vi.fn();
   const unsubscribe = subscribeCuratedCacheRecovery(recovered);
   try {
-    await parseWorkspaceViaRouter([], options);
+    const hydration = new AbortController();
+    await parseWorkspaceViaRouter([], { ...options, signal: hydration.signal });
+    hydration.abort();
     const links = await Promise.all([linkDocument(document(key).uri), linkDocument(document(key).uri)]);
     expect(links.every((result) => result.linked)).toBe(true);
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(knownKeys(fetch, 1)).toEqual([]);
+    expect(fetch.mock.calls[1]![1].signal.aborted).toBe(false);
     expect(received.filter((request) => request.type === 'hydrate')).toHaveLength(2);
     expect(recovered).toHaveBeenCalledTimes(1);
     expect(recovered.mock.calls[0]![0].curatedRefOnlyFiles.cdm[0].serializedModelJson).toBe(

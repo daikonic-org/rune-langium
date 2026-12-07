@@ -46,11 +46,7 @@ import {
   saveWorkspaceFiles,
   setWorkspaceFilesDeps
 } from './workspace/workspace-files.js';
-import {
-  createWorkspaceAutosave,
-  WORKSPACE_EDIT_SETTLE_MS,
-  type WorkspaceSaveState
-} from './services/workspace-autosave.js';
+import { createWorkspaceAutosave, type WorkspaceSaveState } from './services/workspace-autosave.js';
 import { WorkspaceManager } from './workspace/workspace-manager.js';
 import { StudioToastProvider, useStudioToast } from './components/StudioToastProvider.js';
 import { useOutputStore, fmtLine } from './store/output-store.js';
@@ -85,6 +81,7 @@ import { withInstrumentation } from './services/instrumentation/core.js';
 type BootState = 'checking' | 'restoring' | 'start' | 'restored';
 
 const STUDIO_VERSION = '0.1.0';
+const WORKSPACE_PARSE_SETTLE_MS = 500;
 
 function makeWorkspaceId(): string {
   if (typeof crypto.randomUUID === 'function') {
@@ -407,9 +404,8 @@ function AppContent() {
   // When the explorer selects a node in a namespace that hasn't been
   // hydrated yet, ExplorePerspective calls `requestNamespaceHydration(ns)`.
   // That appends to `pendingHydrationNamespaces`, which triggers this effect.
-  // We re-parse with the cumulative union of already-hydrated + pending
-  // namespaces — the worker uses replacement semantics, so the full set must
-  // be sent every time to keep previously-hydrated namespaces alive.
+  // Request the cumulative union of hydrated and pending namespaces so the
+  // server can validate the complete closure and the worker can detect changes.
   // After the parse completes, `markNamespacesHydrated` moves the names from
   // pending → hydrated, which empties `pendingHydration` and the effect's
   // guard (`length === 0`) short-circuits on the next run — no infinite loop.
@@ -419,6 +415,7 @@ function AppContent() {
   useEffect(() => {
     if (pendingHydration.length === 0) return;
     let cancelled = false;
+    const abort = new AbortController();
     const epoch = workspaceEpochRef.current;
     const hydratedSoFar = useEditorStore.getState().hydratedNamespaces;
     const requested = [...new Set([...hydratedSoFar, ...pendingHydration])];
@@ -437,7 +434,11 @@ function AppContent() {
     void (
       managed
         ? managed.then(() => undefined)
-        : parseWorkspaceFiles(files, { hydrateNamespaces: requested, requireCuratedHydration: true })
+        : parseWorkspaceFiles(files, {
+            hydrateNamespaces: requested,
+            requireCuratedHydration: true,
+            signal: abort.signal
+          })
     )
       .then((result) => {
         if (cancelled || epoch !== workspaceEpochRef.current) return;
@@ -475,11 +476,9 @@ function AppContent() {
       });
     return () => {
       cancelled = true;
+      abort.abort();
       dismissToast(toastId);
     };
-    // `files` in deps: an edit during an in-flight hydration re-fires this and
-    // issues a second round-trip; the `cancelled` flag discards the stale result,
-    // so it's a wasted request but correctness-safe.
   }, [
     pendingHydration,
     files,
@@ -1041,7 +1040,7 @@ function AppContent() {
           });
           reportWorkspaceError('Failed to re-parse updated files; keeping the last valid graph', error);
         }
-      }, WORKSPACE_EDIT_SETTLE_MS);
+      }, WORKSPACE_PARSE_SETTLE_MS);
     },
     [applyParseResult, reportWorkspaceError, restoredWorkspace, workspaceAutosave]
   );
