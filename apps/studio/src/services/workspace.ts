@@ -67,8 +67,8 @@ const CURATED_BUNDLE_IDS = new Set<string>(CURATED_MODEL_IDS);
 export const PARSE_ROUTER_TIMEOUT_MS = 45_000;
 type HydrationDocument = HydrateRequest['documents'][number];
 
-// The worker replaces its document set on every parse. Keep immutable curated
-// artifacts here so a delta HTTP response can still supply a full worker set.
+// Keep immutable curated artifacts so a delta HTTP response can supply the
+// worker with an authoritative set for either incremental hydration or replacement.
 const curatedDocumentCache = new Map<string, HydrationDocument[]>();
 const curatedSourceCache = new Map<string, Map<string, string>>();
 const restoredCuratedKeys = new Set<string>();

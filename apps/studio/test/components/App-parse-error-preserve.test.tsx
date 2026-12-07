@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Pradeep Mouli
 
-import { WORKSPACE_EDIT_SETTLE_MS } from '../../src/services/workspace-autosave.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import 'fake-indexeddb/auto';
 import type { ReactNode } from 'react';
@@ -22,6 +21,7 @@ const { parseWorkspaceFilesMock, showToastSpy, setCuratedFilesSpy } = vi.hoisted
   showToastSpy: vi.fn(),
   setCuratedFilesSpy: vi.fn()
 }));
+const PARSE_SETTLE_MS = 500;
 
 vi.mock('../../src/services/workspace.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../src/services/workspace.js')>();
@@ -220,7 +220,11 @@ describe('App parse recovery', () => {
     vi.useFakeTimers();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'break' }));
-      await vi.advanceTimersByTimeAsync(WORKSPACE_EDIT_SETTLE_MS);
+      await vi.advanceTimersByTimeAsync(PARSE_SETTLE_MS - 1);
+    });
+    expect(screen.getByTestId('error-count').textContent).toBe('0');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
     });
 
     expect(screen.getByTestId('model-count').textContent).toBe('1');
@@ -271,12 +275,12 @@ describe('App parse recovery', () => {
     vi.useFakeTimers();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'break' }));
-      await vi.advanceTimersByTimeAsync(WORKSPACE_EDIT_SETTLE_MS);
+      await vi.advanceTimersByTimeAsync(PARSE_SETTLE_MS);
     });
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'break' }));
-      await vi.advanceTimersByTimeAsync(WORKSPACE_EDIT_SETTLE_MS);
+      await vi.advanceTimersByTimeAsync(PARSE_SETTLE_MS);
     });
 
     latestValid.resolve({
@@ -311,6 +315,39 @@ describe('App parse recovery', () => {
 });
 
 describe('App curated parse projection', () => {
+  it('aborts superseded namespace hydration and retains the latest parse', async () => {
+    const current = {
+      models: [{ name: 'restored.project' }],
+      parsedModels: [{ filePath: 'trade.rosetta', model: { name: 'restored.project' } }],
+      errors: new Map<string, string[]>(),
+      parseMode: 'router'
+    };
+    const stale = deferred<typeof current>();
+    parseWorkspaceFilesMock
+      .mockResolvedValue(current)
+      .mockResolvedValueOnce(current)
+      .mockReturnValueOnce(stale.promise);
+    await saveWorkspace(makeWorkspace('ws-hydration-abort', 'Hydration abort'));
+    await saveWorkspaceFiles('ws-hydration-abort', [
+      { name: 'trade.rosetta', path: 'trade.rosetta', content: 'namespace restored.project', dirty: false }
+    ]);
+
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId('model-count').textContent).toBe('1'));
+    fireEvent.click(screen.getByRole('button', { name: 'hydrate' }));
+    const firstHydration = parseWorkspaceFilesMock.mock.calls[1]?.[1];
+    expect(firstHydration).toMatchObject({ requireCuratedHydration: true, signal: { aborted: false } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'break' }));
+    expect(firstHydration.signal.aborted).toBe(true);
+    await waitFor(() => expect(useEditorStore.getState().hydratedNamespaces).toContain('cdm.base.staticdata.party'));
+
+    await act(async () => {
+      stale.resolve({ ...current, errors: new Map([['trade.rosetta', ['Superseded parse']]]) });
+    });
+    expect(screen.getByTestId('error-count').textContent).toBe('0');
+  });
+
   it('records one correlated hydration failure while retaining the graph and showing a notification', async () => {
     parseWorkspaceFilesMock
       .mockResolvedValueOnce({

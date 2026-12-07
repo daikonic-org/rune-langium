@@ -160,6 +160,49 @@ it('retains linked documents for an identical install and can return a selected 
 });
 
 it.each([false, true])(
+  'extends immutable hydration while preserving live scope rules (editable linked=%s)',
+  async (editableLinked) => {
+    const { createParserWorkerHarness } = await import('./parser-worker-harness.js');
+    const harness = createParserWorkerHarness();
+    const curatedDocument = (namespace: string, name: string) => ({
+      uri: `file:///[cdm]/${namespace}.rosetta`,
+      content: '',
+      bundleId: 'cdm',
+      artifactKey: JSON.stringify(['cdm', `artifacts/2026-10-17-8eed7607a7f3/ns/${namespace}.json.gz`]),
+      serializedModel: harness.serializeSample(namespace, name),
+      exports: [{ name, type: 'Data', path: '/elements@0' }]
+    });
+    const selected = curatedDocument('selected', 'Selected');
+    const added = curatedDocument('added', 'Added');
+    const editable = {
+      uri: 'file:///editable.rosetta',
+      content: '',
+      serializedModel: harness.serializeSample('editable', 'Editable'),
+      exports: []
+    };
+    const original = [editable, selected];
+    await harness.send({ type: 'hydrate', id: 'initial', documents: original });
+    await harness.send({ type: 'linkDocument', id: 'selected', uri: selected.uri });
+    if (editableLinked) await harness.send({ type: 'linkDocument', id: 'editable', uri: editable.uri });
+    expect(harness.hasDeferredModel(selected.uri)).toBe(false);
+    expect(
+      await harness.send({ type: 'hydrate', id: 'extended', documents: [editable, added, selected] })
+    ).toMatchObject({ ok: true });
+    expect(harness.hasDeferredModel(selected.uri)).toBe(editableLinked);
+    expect(harness.hasDeferredModel(editable.uri)).toBe(true);
+    expect(harness.hasDeferredModel(added.uri)).toBe(true);
+    expect(harness.findExport('Added')).toMatchObject({ name: 'Added' });
+    expect(await harness.send({ type: 'linkDocument', id: 'added', uri: added.uri })).toMatchObject({
+      linked: true,
+      newModels: [expect.objectContaining({ name: 'added' })]
+    });
+    expect(
+      await harness.send({ type: 'linkDocument', id: 'selected-again', uri: selected.uri, snapshot: true })
+    ).toMatchObject({ linked: true, newModels: [expect.objectContaining({ name: 'selected' })] });
+  }
+);
+
+it.each([false, true])(
   'rejects malformed transitive artifacts and permits a repaired install (cached edges=%s)',
   async (cached) => {
     const { createParserWorkerHarness } = await import('./parser-worker-harness.js');
