@@ -9,6 +9,7 @@ import {
 } from '@rune-langium/core';
 import { projectSourcePaths } from '@rune-langium/project-config';
 import { EmptyFileSystem, URI } from 'langium';
+import { shallow } from 'zustand/shallow';
 import { projectReferenceUri } from '@rune-langium/project-runtime/context';
 import type { ProjectRuntimeInput } from './project-runtime-input.js';
 import type { WorkspaceState } from '../shell/providers/workspace-context.js';
@@ -35,13 +36,45 @@ async function hydrateReferenceView(entries: ReadonlyArray<{ uri: string; json: 
   return { services, hydrated };
 }
 
+function sameReferenceFile(current: WorkspaceFile, previous: WorkspaceFile): boolean {
+  if (current === previous) return true;
+  const { exports: currentExports, ...currentFile } = current;
+  const { exports: previousExports, ...previousFile } = previous;
+  return (
+    shallow(currentFile, previousFile) &&
+    (currentExports === previousExports ||
+      (currentExports !== undefined &&
+        previousExports !== undefined &&
+        currentExports.length === previousExports.length &&
+        currentExports.every((entry, index) => shallow(entry, previousExports[index]))))
+  );
+}
+
+/** Keep snapshot identity when a new parse republishes the same locked files. */
+export const retainProjectReferenceFiles = withInstrumentation(
+  function retainProjectReferenceFiles(
+    files: readonly WorkspaceFile[],
+    previous?: readonly WorkspaceFile[]
+  ): readonly WorkspaceFile[] {
+    const references = files.filter((file) => file.refOnly && !file.path.startsWith('system://'));
+    return previous &&
+      references.length === previous.length &&
+      references.every((file, index) => {
+        const prior = previous[index];
+        return prior !== undefined && sameReferenceFile(file, prior);
+      })
+      ? previous
+      : references;
+  },
+  { op: 'retainProjectReferenceFiles', capture: 0 }
+);
+
 /** Editable inventory stays live; only locked reference files come from a captured view. */
 export const mergeProjectReferenceFiles = withInstrumentation(
   function mergeProjectReferenceFiles(current: readonly WorkspaceFile[], references: readonly WorkspaceFile[]) {
-    return [
-      ...current.filter((file) => (!file.readOnly && !file.refOnly) || file.path.startsWith('system://')),
-      ...references.filter((file) => file.refOnly && !file.path.startsWith('system://'))
-    ];
+    const editable = current.filter((file) => (!file.readOnly && !file.refOnly) || file.path.startsWith('system://'));
+    if (!references.length && editable.length === current.length) return current;
+    return [...editable, ...references];
   },
   { op: 'mergeProjectReferenceFiles', capture: 0 }
 );
