@@ -14,8 +14,12 @@ const shaPattern = /^[a-f0-9]{40}$/;
 function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
+/** GitHub reports a spent request allowance as 403 with no remaining requests, or as 429. */
+export function isGitHubQuotaExhausted(response: Response): boolean {
+  return (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0') || response.status === 429;
+}
 async function readBytes(response: Response, limit: number): Promise<Uint8Array<ArrayBuffer>> {
-  if ((response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0') || response.status === 429) {
+  if (isGitHubQuotaExhausted(response)) {
     const reset = Number(response.headers.get('x-ratelimit-reset'));
     const date = new Date(reset * 1000);
     const retry =
