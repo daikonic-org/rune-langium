@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // Copyright (c) 2026 Daikonic contributors
 import { CURATED_MODEL_REPOSITORIES } from '@rune-langium/curated-schema';
+import { isGitHubQuotaExhausted } from '@rune-langium/project-runtime/examples';
 import { withInstrumentation } from './instrumentation/core.js';
 
 /** Public immutable metadata only; never a general GitHub proxy. */
@@ -19,7 +20,12 @@ export const referenceSourceObject = withInstrumentation(
   { op: 'referenceSourceObject', capture: 0 }
 );
 
-/** Reuse workspace authorization; anonymous metadata shares an immutable edge cache. */
+/**
+ * Reuse workspace authorization; anonymous metadata shares an immutable edge cache.
+ * The edge cache is per data center, and its misses spend GitHub's anonymous allowance
+ * for Cloudflare's shared egress addresses. When the proxy reports that allowance spent,
+ * the same admitted immutable object is read directly with the visitor's own allowance.
+ */
 export const createReferenceSourceFetch = withInstrumentation(
   function createReferenceSourceFetch(token: string | null, fetcher: typeof fetch = fetch): typeof fetch {
     return (input, init) => {
@@ -37,7 +43,11 @@ export const createReferenceSourceFetch = withInstrumentation(
         headers.set('Authorization', `Bearer ${token}`);
         return fetcher(input, { ...init, headers });
       }
-      return fetcher(`/api/reference-source?${new URLSearchParams(object)}`, init);
+      return fetcher(`/api/reference-source?${new URLSearchParams(object)}`, init).then(async (response) => {
+        if (!isGitHubQuotaExhausted(response)) return response;
+        await response.body?.cancel().catch(() => undefined);
+        return fetcher(input, init);
+      });
     };
   },
   { op: 'createReferenceSourceFetch', capture: 0 }
