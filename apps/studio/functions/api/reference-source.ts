@@ -10,12 +10,15 @@ export const serveReferenceSource = withInstrumentation(
     request,
     waitUntil,
     cache,
-    fetcher = fetch
+    fetcher = fetch,
+    token
   }: {
     request: Request;
     waitUntil(promise: Promise<unknown>): void;
     cache?: Cache;
     fetcher?: typeof fetch;
+    /** Optional server credential; without it, misses share GitHub's per-address anonymous allowance. */
+    token?: string;
   }): Promise<Response> {
     if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
     const cacheUrl = new URL(request.url);
@@ -36,7 +39,11 @@ export const serveReferenceSource = withInstrumentation(
     let response: Response;
     try {
       response = await fetcher(url, {
-        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Rune-Studio' },
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'Rune-Studio',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
         redirect: 'manual',
         signal: AbortSignal.any([request.signal, AbortSignal.timeout(15_000)])
       });
@@ -64,8 +71,14 @@ export const serveReferenceSource = withInstrumentation(
   { op: 'serveReferenceSource', capture: 0 }
 );
 
-export const onRequestGet: PagesFunction = withEdgeInstrumentation(async ({ request, waitUntil }) => {
+interface Env {
+  /** Read-only public-repository GitHub token, set as a Pages secret. */
+  REFERENCE_SOURCE_GITHUB_TOKEN?: string;
+}
+
+export const onRequestGet: PagesFunction<Env> = withEdgeInstrumentation(async ({ request, env, waitUntil }) => {
   const cache =
     typeof caches === 'undefined' ? undefined : await caches.open('rune-reference-source-v1').catch(() => undefined);
-  return serveReferenceSource({ request, waitUntil, cache });
+  const token = env?.REFERENCE_SOURCE_GITHUB_TOKEN?.trim() || undefined;
+  return serveReferenceSource({ request, waitUntil, cache, token });
 });

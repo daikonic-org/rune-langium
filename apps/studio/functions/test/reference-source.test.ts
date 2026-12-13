@@ -103,3 +103,14 @@ it('continues without a cache and reports transient upstream failure without per
   expect(response.status).toBe(502);
   expect(response.headers.get('Cache-Control')).toBe('no-store');
 });
+it('authenticates cache misses with the optional server token without exposing it', async () => {
+  vi.stubGlobal('caches', { open: vi.fn().mockResolvedValue({ match: vi.fn(), put: vi.fn() }) });
+  const fetcher = vi.fn().mockResolvedValue(Response.json({ sha: 'a'.repeat(40) }));
+  vi.stubGlobal('fetch', fetcher);
+  const ctx = { ...context(), env: { REFERENCE_SOURCE_GITHUB_TOKEN: ' test-server-credential\n' } };
+  const response = await onRequestGet(ctx as never);
+  expect(response.status).toBe(200);
+  expect(fetcher.mock.calls[0][1].headers.Authorization).toBe('Bearer test-server-credential');
+  expect([...response.headers.values()].join(' ')).not.toContain('test-server-credential');
+  expect(await response.text()).not.toContain('test-server-credential');
+});
