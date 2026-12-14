@@ -61,7 +61,7 @@
     "@xyflow/react": "^13.0.3",
     "buffer": "^6.0.3",
     "codemirror": "6.0.2",
-    "dockview-react": "^8.11.0",
+    "dockview-react": "^8.11.1",
     "idb": "^8.0.4",
     "isomorphic-git": "^1.44.20",
     "jszip": "^3.10.2",
