@@ -639,6 +639,44 @@ func Call:
     });
   });
 
+  describe('External synonym attribute scope', () => {
+    it('resolves options that a type inherits from the choice it extends', async () => {
+      // CDM 6: `type TransferableProduct extends Asset`, where Asset is a choice.
+      const [result] = await parseAndValidateWorkspace([
+        {
+          uri: 'inmemory:///inherited-choice.rosetta',
+          content: `
+            namespace test.scope
+            version "1.0.0"
+
+            type Instrument:
+              id string (0..1)
+
+            choice Asset:
+              Instrument
+
+            type TransferableProduct extends Asset:
+              terms string (0..1)
+
+            synonym source Example {
+              TransferableProduct:
+                + Instrument
+                  [value "instrument"]
+                + terms
+                  [value "terms"]
+                + missing
+                  [value "missing"]
+            }
+          `
+        }
+      ]);
+
+      const unresolved = result!.errors.filter((d) => d.message.includes('RosettaFeature')).map((d) => d.message);
+      expect(unresolved).toHaveLength(1);
+      expect(unresolved[0]).toContain("'missing'");
+    });
+  });
+
   describe('Cross-file constructor key scope', () => {
     it('should resolve inherited constructor keys across files', async () => {
       const results = await parseAndValidateWorkspace([

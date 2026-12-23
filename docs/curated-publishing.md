@@ -63,6 +63,8 @@ the curated catalog. `node scripts/reconcile-curated-releases.mjs --list` perfor
 read-only discovery. It ignores drafts/prereleases and discovers missing stable
 tags published since the first already-curated release, including maintenance
 releases from older major lines. A catalog must be explicitly seeded first.
+CDM 5 releases have no `rune-fpml` dependency, so they build from CDM and Rune DSL
+alone. Every other release, and Nightly, must still name an exact FpML version.
 
 Reconciliation builds each tag through the same release verifier and publisher
 as an explicit dispatch, in its own `dist/curated-releases/<tag>` directory.
