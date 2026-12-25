@@ -117,3 +117,6 @@ patchedDependencies:
   drizzle-orm@0.45.4: patches/drizzle-orm@0.45.4.patch
   # Preserve contained-node union setters until langium-zod publishes support.
   langium-zod@0.12.4: patches/langium-zod@0.12.4.patch
+  # typedoc's file glob calls Minimatch#matchOne, which minimatch 11 removed.
+  # Use match() until a typedoc release supports minimatch 11.
+  typedoc@0.28.20: patches/typedoc@0.28.20.patch
