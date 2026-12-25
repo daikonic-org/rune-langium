@@ -58,6 +58,8 @@ export async function resolveCuratedSources(fetchImpl = fetch, { cdmRelease } = 
   const cdm = await resolve('cdm', cdmRelease ?? 'master');
   const cdmPom = await pom(cdm);
   const runeVersion = dependencyVersion(cdmPom, 'rosetta.dsl.version');
+  // CDM 5 releases predate the rune-fpml dependency. Linking still rejects a model that references a missing source.
+  if (cdmRelease !== undefined && !cdmPom.includes('rune-fpml')) return [cdm, await resolve('rune-dsl', runeVersion)];
   const [fpml, rune] = await Promise.all([
     resolve('fpml', dependencyVersion(cdmPom, 'rune-fpml.version')),
     resolve('rune-dsl', runeVersion)
@@ -90,6 +92,7 @@ export async function resolveAuditedCuratedSources(pins, fetchImpl = fetch) {
   }
 
   const resolved = await resolveCuratedSources(fetchImpl, { cdmRelease: byModel.get('cdm').release });
+  if (resolved.length !== pins.length) throw new Error('Audited implementation dependencies changed');
   for (const { id, ref, commit } of resolved) {
     const pin = byModel.get(id);
     if (pin.release !== ref || pin.commit !== commit)

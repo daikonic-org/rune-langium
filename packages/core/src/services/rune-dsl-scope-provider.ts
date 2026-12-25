@@ -1254,6 +1254,9 @@ export class RuneDslScopeProvider extends DefaultScopeProvider {
     const dataRef = externalClass.data?.ref;
     if (dataRef && isData(dataRef)) {
       descriptions.push(...this.collectDataAttributes(dataRef).map((a) => this.createDescription(a, a.name)));
+      descriptions.push(
+        ...this.collectInheritedChoiceOptions(dataRef).flatMap((option) => this.choiceOptionDescriptions(option))
+      );
     }
 
     // Also handle Choice types — the grammar declares data=[Data] but CDM synonym blocks

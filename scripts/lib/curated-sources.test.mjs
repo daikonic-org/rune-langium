@@ -122,3 +122,26 @@ for (const annotated of [false, true])
       /GitHub HTTP 404/
     );
   });
+
+test('builds a tagged release without FpML only when its POM never mentions rune-fpml', async () => {
+  const resolveRelease = (properties, options = { cdmRelease: '5.41.0' }) => {
+    const pom = `<project><rosetta.dsl.version>9.84.0</rosetta.dsl.version>${properties}</project>`;
+    return resolveCuratedSources(async (url) => {
+      const path = String(url);
+      if (path.includes('/releases/tags/')) return Response.json({ tag_name: path.split('/').at(-1) });
+      if (path.includes('/contents/pom.xml'))
+        return Response.json({ encoding: 'base64', content: Buffer.from(pom).toString('base64') });
+      const sha = (path.includes('/rune-dsl/') ? 'c' : 'a').repeat(40);
+      return Response.json({ sha, object: { type: 'commit', sha } });
+    }, options);
+  };
+  assert.deepEqual(
+    (await resolveRelease('')).map(({ id, release }) => [id, release.tag]),
+    [
+      ['cdm', '5.41.0'],
+      ['rune-dsl', '9.84.0']
+    ]
+  );
+  await assert.rejects(resolveRelease('<rune-fpml.version>${other}</rune-fpml.version>'), /explicit release version/);
+  await assert.rejects(resolveRelease('', {}), /explicit release version for rune-fpml/);
+});
