@@ -40,3 +40,30 @@ it('refuses moving refs, unknown repositories, redirects and injected queries', 
     'git/trees'
   );
 });
+it('reads directly with the visitor allowance when the shared proxy allowance is spent', async () => {
+  const spent = new Response('{}', {
+    status: 403,
+    headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1794923185' }
+  });
+  const direct = Response.json({ sha: 'a'.repeat(40) });
+  const transport = vi.fn<typeof fetch>().mockResolvedValueOnce(spent).mockResolvedValueOnce(direct);
+  const signal = new AbortController().signal;
+  const response = await createReferenceSourceFetch(null, transport)(commit, { signal });
+  expect(response).toBe(direct);
+  expect(transport.mock.calls.map(([input]) => String(input))).toEqual([
+    `/api/reference-source?repository=finos%2Fcommon-domain-model&object=commits&sha=${'a'.repeat(40)}`,
+    commit
+  ]);
+  expect(transport).toHaveBeenLastCalledWith(commit, { signal });
+});
+it('keeps other proxy failures without a direct retry', async () => {
+  for (const failure of [
+    new Response('{}', { status: 403, headers: { 'x-ratelimit-remaining': '12' } }),
+    new Response('{}', { status: 404 }),
+    new Response('{}', { status: 502 })
+  ]) {
+    const transport = vi.fn<typeof fetch>().mockResolvedValue(failure);
+    expect(await createReferenceSourceFetch(null, transport)(commit)).toBe(failure);
+    expect(transport).toHaveBeenCalledOnce();
+  }
+});

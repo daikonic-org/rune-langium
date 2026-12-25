@@ -5,7 +5,7 @@ import { declarationKey } from '@rune-langium/core/project-contract';
 import type { DeclarationIdentity, RepositoryExampleSource } from '@rune-langium/core/project-contract';
 import { parseProjectPayload, isRuneJsonPayload } from '@rune-langium/core/serialization';
 import { openGitHubRepository, type RepositoryFile } from './repository-source.js';
-export { openGitHubRepository } from './repository-source.js';
+export { isGitHubQuotaExhausted, openGitHubRepository } from './repository-source.js';
 export type { RepositoryFile } from './repository-source.js';
 export type ReferenceExampleOrigin = Omit<RepositoryExampleSource, 'path' | 'format' | 'version' | 'execution'>;
 export interface PreparedReferenceExample {
