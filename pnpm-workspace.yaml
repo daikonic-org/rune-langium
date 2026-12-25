@@ -87,6 +87,13 @@ overrides:
   'miniflare>sharp': '0.35.5'
   # GHSA-pqg4-j6r4-53mv: patched command quoting in the dev process runner.
   'concurrently>shell-quote': '1.12.0'
+  # GHSA-2756-j7rr-9464 / CVE-2026-59972: zip-slip in unzipper's extract path.
+  # exceljs 4.4.0 (latest) still asks for ^0.10.11, so no upstream bump exists.
+  'exceljs>unzipper': '0.12.5'
+  # GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4: patched glob matching in docs/lint
+  # tooling. Reuses the 11.0.10 release already in the lockfile.
+  'typedoc>minimatch': '11.0.10'
+  'eslint>minimatch': '11.0.10'
 
 # Local braces security patch retains version 3.0.3; audit cannot inspect it.
 # Remove this single version-based exception with the upstream release (#572).
@@ -110,3 +117,6 @@ patchedDependencies:
   drizzle-orm@0.45.4: patches/drizzle-orm@0.45.4.patch
   # Preserve contained-node union setters until langium-zod publishes support.
   langium-zod@0.12.4: patches/langium-zod@0.12.4.patch
+  # typedoc's file glob calls Minimatch#matchOne, which minimatch 11 removed.
+  # Use match() until a typedoc release supports minimatch 11.
+  typedoc@0.28.20: patches/typedoc@0.28.20.patch

@@ -1771,6 +1771,12 @@ reuse their scoped token directly for admitted GitHub objects, without entering
 the public cache. Payloads use raw immutable URLs and retain the shared reader's
 Git blob hash/size checks. Quota errors expose reset/recovery guidance. This is a
 transport cache, not a second reference catalog or a parser/validation path.
+The Cache API is per data center and evictable, so misses reach GitHub. Without the
+optional `REFERENCE_SOURCE_GITHUB_TOKEN` Pages secret (a read-only public-repository
+token), those misses share GitHub's per-address anonymous allowance with other
+traffic leaving the same Cloudflare addresses. When the proxy reports that allowance
+spent (`isGitHubQuotaExhausted`, shared with the repository reader), the browser
+reads the same admitted object directly with the visitor's own anonymous allowance.
 
 Core's parser-free `/serialization` entry owns JSON/RUNE_JSON wire metadata
 conversion. Project-config's portable example reader and native project-data APIs
