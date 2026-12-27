@@ -6,7 +6,7 @@ import path from 'node:path';
 import type { Page, ConsoleMessage, Request, Response } from '@playwright/test';
 import type { OpLogEntry } from '../../src/services/op-log.js';
 import { waitForEntranceAnimations } from './readiness.js';
-import { buildTimingsRollup, type TimingRecord } from './timings.js';
+import { buildTimingsRollup, TIMING_BUDGETS, type TimingRecord } from './timings.js';
 import { captureNetworkResponse, type NetworkRecord } from './network-evidence.js';
 import { redactEvidenceText } from '../../scripts/redact-test-artifacts.mjs';
 
@@ -375,7 +375,10 @@ export interface RunManifest {
   timings: TimingRecord[];
 }
 
-export async function appendJourneyRecord(record: JourneyRecord): Promise<void> {
+export async function appendJourneyRecord(
+  record: JourneyRecord,
+  budgets: Record<string, number> = TIMING_BUDGETS
+): Promise<void> {
   await mkdir(REPORT_DIR, { recursive: true });
   const manifestPath = path.join(REPORT_DIR, 'run-manifest.json');
   let manifest: RunManifest;
@@ -400,6 +403,6 @@ export async function appendJourneyRecord(record: JourneyRecord): Promise<void> 
 
   manifest.journeys = manifest.journeys.filter((j) => j.id !== record.id);
   manifest.journeys.push(finalRecord);
-  manifest.timings = buildTimingsRollup(manifest.journeys);
+  manifest.timings = buildTimingsRollup(manifest.journeys, budgets);
   await writeFile(manifestPath, redactEvidenceText(JSON.stringify(manifest, null, 2)), 'utf-8');
 }

@@ -76,7 +76,7 @@ export const checkout = base.extend<CheckoutFixtures>({
     const record: JourneyRecord = await collector.finish(verdict);
     const prematureReferences = record.consoleErrors.filter(isUnexpectedReferenceError);
     if (prematureReferences.length) record.verdict = 'FAIL';
-    await appendJourneyRecord(record);
+    await appendJourneyRecord(record, budgets);
     expect(
       prematureReferences.length,
       `Premature reference resolution: ${prematureReferences.slice(0, 3).join('\n')}`
