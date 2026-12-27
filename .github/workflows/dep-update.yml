@@ -28,7 +28,15 @@ jobs:
         run: pnpm install
 
       - name: Update dependencies
-        run: pnpm update --latest -r
+        # Hold packages this repo pins on purpose. Updating a patched package leaves
+        # its patchedDependencies entry unused, and pnpm then fails the whole update
+        # (ERR_PNPM_UNUSED_PATCH). Move these by hand, together with their patch or
+        # override. dependency-automerge.test.mjs checks that every patch is listed.
+        run: |
+          pnpm update --latest -r \
+            '!@xyflow/react' '!braces' '!drizzle-orm' '!langium-zod' '!typedoc' \
+            '!@l1xnan/tree-sitter-sql' '!@zod-to-form/*' '!codemirror' '!react' '!react-dom' '!zod' \
+            '!langium' '!langium-cli' '!typescript' '!typescript-classic'
 
       - name: Check for changes
         id: changes
@@ -39,17 +47,19 @@ jobs:
             echo "changed=true" >> $GITHUB_OUTPUT
           fi
 
-      - name: Type check
-        if: steps.changes.outputs.changed == 'true'
-        run: pnpm run type-check
-        continue-on-error: true
-        id: typecheck
-
+      # Type checking resolves workspace packages through their built exports, so a
+      # fresh checkout has to build first, as CI does.
       - name: Build
-        if: steps.changes.outputs.changed == 'true' && steps.typecheck.outcome == 'success'
+        if: steps.changes.outputs.changed == 'true'
         run: pnpm run build
         continue-on-error: true
         id: build
+
+      - name: Type check
+        if: steps.changes.outputs.changed == 'true' && steps.build.outcome == 'success'
+        run: pnpm run type-check
+        continue-on-error: true
+        id: typecheck
 
       - name: Create PR
         if: steps.changes.outputs.changed == 'true' && steps.typecheck.outcome == 'success' && steps.build.outcome == 'success'
