@@ -26,6 +26,22 @@ export const TIMING_BUDGETS: Record<string, number> = {
   reloadRestore: 8000
 };
 
+/**
+ * Budgets for the pre-merge candidate gate, where an overrun fails the check
+ * instead of only marking a journey DEGRADED. GitHub's shared runners vary in
+ * speed: the same J9 form took 5.4 to 6.5 s on slow ones with no change to the
+ * form code. Deployed and nightly runs keep TIMING_BUDGETS.
+ */
+export const CANDIDATE_TIMING_BUDGETS: Record<string, number> = {
+  ...TIMING_BUDGETS,
+  formRender: 8000
+};
+
+/** Budgets for a Playwright run, chosen from its config metadata. */
+export function timingBudgetsFor(metadata: { reviewTarget?: unknown } | undefined): Record<string, number> {
+  return metadata?.reviewTarget === 'candidate' ? CANDIDATE_TIMING_BUDGETS : TIMING_BUDGETS;
+}
+
 export interface TimingRecord {
   op: string;
   subject: string | null;
@@ -40,7 +56,10 @@ export interface TimingRecord {
  * ops are silently omitted, matching spec §6's "the harness degrades
  * gracefully to test-side stopwatches without it."
  */
-export function buildTimingsRollup(journeys: readonly Pick<JourneyRecord, 'opLog'>[]): TimingRecord[] {
+export function buildTimingsRollup(
+  journeys: readonly Pick<JourneyRecord, 'opLog'>[],
+  budgets: Record<string, number> = TIMING_BUDGETS
+): TimingRecord[] {
   const timings: TimingRecord[] = [];
   for (const journey of journeys) {
     const seenOperations = new Set<string>();
@@ -51,7 +70,7 @@ export function buildTimingsRollup(journeys: readonly Pick<JourneyRecord, 'opLog
     );
     for (const entry of journey.opLog) {
       if (measuredOps.has(entry.op) && !(entry.panel === 'perf' && entry.sourceId < 0)) continue;
-      const budgetMs = TIMING_BUDGETS[entry.op];
+      const budgetMs = budgets[entry.op];
       if (budgetMs === undefined || entry.durationMs === undefined) continue;
       if (entry.opId !== undefined) {
         const identity = `${entry.navigationGeneration ?? 0}:${entry.op}:${entry.opId}`;
@@ -65,9 +84,12 @@ export function buildTimingsRollup(journeys: readonly Pick<JourneyRecord, 'opLog
 }
 
 /** True if any entry in a single journey's own opLog exceeded its op's budget. */
-export function exceedsBudget(opLog: readonly { op: string; durationMs?: number }[]): boolean {
+export function exceedsBudget(
+  opLog: readonly { op: string; durationMs?: number }[],
+  budgets: Record<string, number> = TIMING_BUDGETS
+): boolean {
   return opLog.some((entry) => {
-    const budgetMs = TIMING_BUDGETS[entry.op];
+    const budgetMs = budgets[entry.op];
     return budgetMs !== undefined && entry.durationMs !== undefined && entry.durationMs > budgetMs;
   });
 }

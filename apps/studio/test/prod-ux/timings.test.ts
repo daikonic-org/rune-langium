@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Pradeep Mouli
 
 import { describe, it, expect } from 'vitest';
-import { buildTimingsRollup, exceedsBudget } from './timings.js';
+import { buildTimingsRollup, exceedsBudget, timingBudgetsFor, TIMING_BUDGETS } from './timings.js';
 import type { JourneyRecord } from './evidence.js';
 
 function makeRecord(overrides: Partial<JourneyRecord> & Pick<JourneyRecord, 'id' | 'title'>): JourneyRecord {
@@ -200,5 +200,16 @@ describe('exceedsBudget', () => {
 
   it('ignores unbudgeted ops and entries with no durationMs', () => {
     expect(exceedsBudget([{ op: 'lspConnect', durationMs: 999999 }, { op: 'modelLoad' }])).toBe(false);
+  });
+});
+
+describe('timingBudgetsFor', () => {
+  it('relaxes only formRender, and only for the pre-merge candidate gate', () => {
+    const candidate = timingBudgetsFor({ reviewTarget: 'candidate' });
+    expect(candidate).toEqual({ ...TIMING_BUDGETS, formRender: 8000 });
+    expect(timingBudgetsFor(undefined)).toBe(TIMING_BUDGETS);
+    expect(timingBudgetsFor({ reviewTarget: 'production' })).toBe(TIMING_BUDGETS);
+    expect(exceedsBudget([{ op: 'formRender', durationMs: 6523 }])).toBe(true);
+    expect(exceedsBudget([{ op: 'formRender', durationMs: 6523 }], candidate)).toBe(false);
   });
 });

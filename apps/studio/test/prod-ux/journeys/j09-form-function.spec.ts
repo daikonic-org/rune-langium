@@ -12,6 +12,7 @@ import {
 } from '../fixtures.js';
 import { typeNavigationButton } from '../../helpers/type-navigation.js';
 import { ANCHOR_DATA, ANCHOR_FUNCTION } from '../anchors.js';
+import { timingBudgetsFor } from '../timings.js';
 
 test.describe('J9 — Form preview & function execution', () => {
   test.skip(!process.env.PLAYWRIGHT_PROD_SMOKE, 'set PLAYWRIGHT_PROD_SMOKE=1 to run against a deployed Studio');
@@ -19,7 +20,7 @@ test.describe('J9 — Form preview & function execution', () => {
   test(
     'J9 form preview + validation for curated and scratch data types',
     { annotation: { type: 'journey-subid', description: 'form-preview' } },
-    async ({ page, evidence }) => {
+    async ({ page, evidence }, testInfo) => {
       await loadCdm(page, evidence);
       await page.getByTestId('rail-explore').click();
       await expect(page.getByTestId('explore-workbench')).toBeVisible({ timeout: 20000 });
@@ -71,7 +72,8 @@ test.describe('J9 — Form preview & function execution', () => {
       await expect(alert).toHaveCount(0);
       await evidence.checkpoint('scratch-form-preview');
 
-      if (curatedFormRenderMs > 5000 || scratchFormRenderMs > 5000) {
+      const formRenderBudgetMs = timingBudgetsFor(testInfo.config.metadata).formRender!;
+      if (Math.max(curatedFormRenderMs, scratchFormRenderMs) > formRenderBudgetMs) {
         evidence.softFinding(
           'formRender-budget',
           `formRender took ${Math.max(curatedFormRenderMs, scratchFormRenderMs)}ms`

@@ -187,6 +187,18 @@ test('rejects required journeys with missing evidence, failed status, retries, o
   assert.throws(() => validate([overBudget, shard(2)]), /exceeded budget/);
 });
 
+test('allows a form preview the slower shared runners need, and still rejects a real slowdown', () => {
+  const withFormRender = (durationMs) => {
+    const data = shard(1);
+    data.manifest.journeys[0].opLog = [
+      { op: 'formRender', subject: 'BusinessCenters', durationMs, panel: 'perf', sourceId: -1 }
+    ];
+    return [data, shard(2)];
+  };
+  assert.equal(validate(withFormRender(6523)).manifest.timings[0].budgetMs, 8000);
+  assert.throws(() => validate(withFormRender(8001)), /formRender \(BusinessCenters\) 8001ms > 8000ms/);
+});
+
 test('rebases aggregate screenshot links while retaining the original shard records', () => {
   const first = shard(1);
   first.manifest.journeys[0].checkpoints = [{ name: 'ready', screenshot: 'screenshots/J01/ready.png', tMs: 1 }];

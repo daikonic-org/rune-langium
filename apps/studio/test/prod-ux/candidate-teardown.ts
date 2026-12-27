@@ -4,7 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { REPORT_DIR, type JourneyRecord } from './evidence.js';
-import { buildTimingsRollup } from './timings.js';
+import { buildTimingsRollup, CANDIDATE_TIMING_BUDGETS } from './timings.js';
 
 /** Soft findings and incomplete coverage must not silently pass the pre-merge gate. */
 export function assertCandidateJourneys(
@@ -16,7 +16,7 @@ export function assertCandidateJourneys(
     throw new Error(
       `Candidate UX gate requires clean first-attempt passes: ${incomplete
         .map((journey) => {
-          const overruns = buildTimingsRollup([{ opLog: journey.opLog ?? [] }])
+          const overruns = buildTimingsRollup([{ opLog: journey.opLog ?? [] }], CANDIDATE_TIMING_BUDGETS)
             .filter((entry) => entry.ms > entry.budgetMs)
             .map(
               (entry) => `${entry.op}${entry.subject ? ` (${entry.subject})` : ''}: ${entry.ms}ms > ${entry.budgetMs}ms`

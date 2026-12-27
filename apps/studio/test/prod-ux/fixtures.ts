@@ -7,7 +7,7 @@ import { Buffer } from 'node:buffer';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { test as base } from '../helpers/studio-test.js';
 import { EvidenceCollector, appendJourneyRecord, type JourneyRecord } from './evidence.js';
-import { exceedsBudget } from './timings.js';
+import { exceedsBudget, timingBudgetsFor } from './timings.js';
 import { typeNavigationButton } from '../helpers/type-navigation.js';
 import { computeCandidateJourneyId } from './candidate-journey-id.mjs';
 import type { PerfLogEntry } from '../../src/services/perf-log.js';
@@ -70,7 +70,8 @@ export const checkout = base.extend<CheckoutFixtures>({
     // the reload) could mark a journey PASS while its own manifest opLog
     // shows a budget-exceeding entry.
     collector.recordOpLog(await readCombinedOpLog(page));
-    const degraded = collector.hasSoftFindings || exceedsBudget(collector.opLog);
+    const budgets = timingBudgetsFor(testInfo.config.metadata);
+    const degraded = collector.hasSoftFindings || exceedsBudget(collector.opLog, budgets);
     const verdict = baseVerdict === 'PASS' && degraded ? 'DEGRADED' : baseVerdict;
     const record: JourneyRecord = await collector.finish(verdict);
     const prematureReferences = record.consoleErrors.filter(isUnexpectedReferenceError);
