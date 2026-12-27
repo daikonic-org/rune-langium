@@ -1,7 +1,10 @@
 name: Auto-approve Dependency Updates
 
+# GitHub blocks pull_request_target in public repositories by default since
+# December 2026. Dependabot branches live in this repository, so pull_request
+# with the explicit permissions below can still approve them.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize]
 
 permissions:
@@ -50,7 +53,8 @@ jobs:
       - name: Checkout trusted workflow helpers
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.sha }}
+          # On pull_request, github.sha is the PR merge commit. Use the base instead.
+          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
 
       - name: Check PR details
