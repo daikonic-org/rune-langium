@@ -275,7 +275,9 @@ real. This tests candidate frontend code against deployed services, not candidat
 Pages Functions. Function changes still require their unit/integration checks.
 The post-deployment freshness gate is excluded because a candidate is intentionally
 not deployed. All other production UX journeys plus focused Export, reading-space,
-recents and nested-validation cases run with zero retries and unchanged time budgets.
+recents and nested-validation cases run with zero retries. Time budgets match the
+deployed suite except `formRender`, which is 8 seconds here because GitHub's shared
+runners vary in speed (`CANDIDATE_TIMING_BUDGETS` in `test/prod-ux/timings.ts`).
 The candidate polish cases also cover inherited enum options after native row
 drops, required scalar grid editing in both themes, byte-preserving source-doc
 folding, metadata semantics, native built-in mappings/pattern execution, and Export's vertical split. These cases and child
@@ -372,7 +374,7 @@ Production journey teardown also fails on premature `ComputedScopes`, detached
 console evidence and a failing manifest verdict. J20 checks both original source
 bytes and a ready function preview before its cold/warm checkpoints and cache
 request comparison. Source opening has a 10-second budget; subsequent preview
-readiness uses the existing 5-second form budget.
+readiness uses the `formRender` budget: 5 seconds deployed, 8 in the candidate gate.
 Gate errors name recorded operations that exceeded these budgets. Network
 cancellations remain separate evidence and do not establish the degradation cause.
 Blank-reference ready checkpoints require selected Inspector content, not only

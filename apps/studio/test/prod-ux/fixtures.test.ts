@@ -26,6 +26,7 @@ import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { computeJourneyId, isUnexpectedReferenceError } from './fixtures.js';
 import { appendJourneyRecord, REPORT_DIR, EvidenceCollector, type JourneyRecord } from './evidence.js';
+import { CANDIDATE_TIMING_BUDGETS } from './timings.js';
 
 const MANIFEST_PATH = path.join(REPORT_DIR, 'run-manifest.json');
 
@@ -97,6 +98,26 @@ describe('appendJourneyRecord + computeJourneyId (journey-subid disambiguation)'
     expect(text).toContain('[REDACTED]');
     expect((await readManifest()).journeys[0].previousAttempts).toHaveLength(1);
   });
+
+  it('records timings against the budgets the run enforces', async () => {
+    const opLog: JourneyRecord['opLog'] = [
+      {
+        op: 'formRender',
+        subject: 'BusinessCenters',
+        level: 'info',
+        message: 'Journey wall-clock measurement',
+        durationMs: 6523,
+        ts: 0,
+        panel: 'perf',
+        sourceId: -1
+      }
+    ];
+    await appendJourneyRecord(makeRecord({ id: 'J9', title: 'J9', opLog }), CANDIDATE_TIMING_BUDGETS);
+    expect(JSON.parse(await readFile(MANIFEST_PATH, 'utf-8')).timings).toEqual([
+      { op: 'formRender', subject: 'BusinessCenters', ms: 6523, budgetMs: 8000 }
+    ]);
+  });
+
   it('two tests sharing a group but with different journey-subid annotations produce two distinct, non-nested top-level manifest entries', async () => {
     const renderId = computeJourneyId(RENDER_TITLE, 'render');
     const generateId = computeJourneyId(GENERATE_TITLE, 'generate');
