@@ -275,7 +275,9 @@ real. This tests candidate frontend code against deployed services, not candidat
 Pages Functions. Function changes still require their unit/integration checks.
 The post-deployment freshness gate is excluded because a candidate is intentionally
 not deployed. All other production UX journeys plus focused Export, reading-space,
-recents and nested-validation cases run with zero retries and unchanged time budgets.
+recents and nested-validation cases run with zero retries. Time budgets match the
+deployed suite except `formRender`, which is 8 seconds here because GitHub's shared
+runners vary in speed (`CANDIDATE_TIMING_BUDGETS` in `test/prod-ux/timings.ts`).
 The candidate polish cases also cover inherited enum options after native row
 drops, required scalar grid editing in both themes, byte-preserving source-doc
 folding, metadata semantics, native built-in mappings/pattern execution, and Export's vertical split. These cases and child
@@ -372,7 +374,7 @@ Production journey teardown also fails on premature `ComputedScopes`, detached
 console evidence and a failing manifest verdict. J20 checks both original source
 bytes and a ready function preview before its cold/warm checkpoints and cache
 request comparison. Source opening has a 10-second budget; subsequent preview
-readiness uses the existing 5-second form budget.
+readiness uses the `formRender` budget: 5 seconds deployed, 8 in the candidate gate.
 Gate errors name recorded operations that exceeded these budgets. Network
 cancellations remain separate evidence and do not establish the degradation cause.
 Blank-reference ready checkpoints require selected Inspector content, not only
@@ -596,12 +598,18 @@ Updates` runs after CI/approval workflows complete and reads only the trusted
 default-branch helper. It reloads the PR, verifies the same repository and commit,
 requires approval, no changes-requested reviews, successful core CI gates and all
 reported checks to finish successfully, then uses the ordinary merge API with an
-expected SHA. Approval (`pull_request_target`) completions use the associated PR
+expected SHA. Approval runs on `pull_request`, because GitHub blocks
+`pull_request_target` in public repositories by default. The finalizer still
+accepts `pull_request_target` completions and then uses the associated PR
 snapshot’s head SHA; their workflow SHA can identify the base commit. Missing
 snapshots and stale heads never fall back to that base commit. Major/security
 updates remain manual. Unknown API errors fail the
 workflow; pending checks simply wait for another completion event. The existing
 GitHub Actions version-pin job remains separate.
+
+`dep-update.yml` skips every patched or deliberately pinned package. Add a new
+patch to its exclusion list, or pnpm stops the whole update with
+`ERR_PNPM_UNUSED_PATCH` once a newer version of that package is published.
 
 Validate workflow changes with `node --test scripts/lib/dependency-automerge.test.mjs`
 and a workflow syntax checker. An old failed auto-approval run (such as #551) needs a fresh PR event after

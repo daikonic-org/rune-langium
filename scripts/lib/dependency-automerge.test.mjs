@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Pradeep Mouli
 
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { classifyDependencyUpdate, finalizeDependencyUpdate, mergeReadiness } from './dependency-automerge.mjs';
 
@@ -333,4 +334,14 @@ test('API and merge failures are not silently deferred', async () => {
   const rejected = harness();
   rejected.github.rest.pulls.merge = async () => ({ data: { merged: false, message: 'head changed' } });
   await assert.rejects(finalizeDependencyUpdate(rejected), /head changed/);
+});
+
+test('scheduled updates skip every patched dependency', async () => {
+  const root = new URL('../../', import.meta.url);
+  const workspace = await readFile(new URL('pnpm-workspace.yaml', root), 'utf8');
+  const workflow = await readFile(new URL('.github/workflows/dep-update.yml', root), 'utf8');
+  const block = workspace.split(/^patchedDependencies:\n/m)[1].split(/^\S/m)[0];
+  const patched = [...block.matchAll(/^ {2}'?(@?[^@'\s]+)@[^:]+:/gm)].map((match) => match[1]);
+  assert.ok(patched.length > 0);
+  for (const name of patched) assert.ok(workflow.includes(`'!${name}'`), `${name} is patched but not held`);
 });

@@ -5,7 +5,7 @@ import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { computeCandidateJourneyId } from '../test/prod-ux/candidate-journey-id.mjs';
-import { buildTimingsRollup } from '../test/prod-ux/timings.ts';
+import { buildTimingsRollup, CANDIDATE_TIMING_BUDGETS } from '../test/prod-ux/timings.ts';
 
 function visitSuites(suites, visitSpec) {
   for (const suite of suites ?? []) {
@@ -175,7 +175,7 @@ export function validateCandidateShards({
       else journeyRecords.set(journey.id, { ...journey, shard: meta.shard });
       if (journey.verdict !== 'PASS' || journey.retry !== 0)
         errors.push(`journey ${journey.id} is ${journey.verdict}, retry ${journey.retry}`);
-      for (const timing of buildTimingsRollup([{ opLog: journey.opLog ?? [] }])) {
+      for (const timing of buildTimingsRollup([{ opLog: journey.opLog ?? [] }], CANDIDATE_TIMING_BUDGETS)) {
         if (timing.ms > timing.budgetMs)
           errors.push(
             `journey timing exceeded budget in shard ${meta.shard}: ${timing.op}${timing.subject ? ` (${timing.subject})` : ''} ${timing.ms}ms > ${timing.budgetMs}ms`
@@ -204,7 +204,10 @@ export function validateCandidateShards({
       runId: `candidate-${expectedRunId}-${expectedRunAttempt}`,
       shardAttempts: Object.fromEntries(orderedShards.map(({ meta }) => [meta.shard, Number(meta.runAttempt)])),
       journeys,
-      timings: buildTimingsRollup(journeys.map((journey) => ({ opLog: journey.opLog ?? [] })))
+      timings: buildTimingsRollup(
+        journeys.map((journey) => ({ opLog: journey.opLog ?? [] })),
+        CANDIDATE_TIMING_BUDGETS
+      )
     }
   };
 }
